@@ -877,7 +877,8 @@ let sess=null,RUN=0;
 function buildSession(){
   const t=today(),pool=W.filter(x=>S.cats.includes(x[1]));if(!pool.length)return null;
   let pick;
-  if(S.kind==='exam')pick=shuffle(pool.slice()).slice(0,S.n);
+  if(S.kind==='focus'){const f=W.filter(x=>(S.focus||[]).includes(x[0]));if(!f.length)return null;pick=shuffle(f).slice(0,30)}
+  else if(S.kind==='exam')pick=shuffle(pool.slice()).slice(0,S.n);
   else{
     const due=shuffle(pool.filter(x=>P[x[0]]&&P[x[0]].d<=t)).sort((a,b)=>P[a[0]].b-P[b[0]].b);
     const fresh=shuffle(pool.filter(x=>!P[x[0]]));
@@ -940,8 +941,8 @@ function renderMicNote(){const n=$('micNote');if(!n)return;
 function renderHome(){
   let d=0,wk=0,nw=0;W.forEach(x=>{const p=P[x[0]];if(!p||!p.k)nw++;else if(p.b>=2)d++;else wk++});
   $('sDone').textContent=d;$('sWeak').textContent=wk;$('sNew').textContent=nw;
-  $('kinds').innerHTML=[['smart','🧠 مراجعة ذكية'],['exam','📝 امتحان']].map(([k,v])=>`<button class="${S.kind===k?'on':''}" data-a="kind" data-k="${k}">${v}</button>`).join('');
-  $('kindNote').textContent=S.kind==='exam'?'كلمات عشوائية من المجموعات اللي اخترتيها، عشان تعرفي هي حافظة إيه فعلاً.':'بتبدأ بالكلمات اللي غلطت فيها والمستحقة مراجعة، وبعدين الجديدة.';
+  $('kinds').innerHTML=[['focus',`⭐ كلمات مختارة (${(S.focus||[]).length})`],['smart','🧠 مراجعة ذكية'],['exam','📝 امتحان']].map(([k,v])=>`<button class="${S.kind===k?'on':''}" data-a="kind" data-k="${k}">${v}</button>`).join('');
+  $('kindNote').innerHTML=S.kind==='focus'?((S.focus||[]).length?`هتراجع الكلمات دي بس: <span class="en">${S.focus.join(', ')}</span>. <button data-a="list" data-k="focus" style="min-height:36px;padding:2px 12px;font-size:15px">✏️ غيّري الكلمات</button>`:'لسه ما اخترتيش كلمات. <button data-a="list" style="min-height:36px;padding:2px 12px;font-size:15px">📚 اختاري من كل الكلمات</button> ودوسي ⭐ على الكلمات اللي عايزاها تركز عليها.'):S.kind==='exam'?'كلمات عشوائية من المجموعات اللي اخترتيها، عشان تعرفي هي حافظة إيه فعلاً.':'بتبدأ بالكلمات اللي غلطت فيها والمستحقة مراجعة، وبعدين الجديدة.';
   $('units').innerHTML=[1,2,3,4].map(u=>`<button class="chip ${S.units.includes(u)?'on':''}" data-a="unit" data-k="${u}">Unit ${u} (${EX.filter(q=>q.u===u).length})</button>`).join('');
   $('qns').innerHTML=[[10,'10 أسئلة'],[20,'20'],[0,'كل الأسئلة']].map(([k,v])=>`<button class="${S.qn===k?'on':''}" data-a="qn" data-k="${k}">${v}</button>`).join('');
   $('sizes').innerHTML=[5,8,12,20].map(n=>`<button class="${S.n===n?'on':''}" data-a="size" data-k="${n}">${n}</button>`).join('');
@@ -967,19 +968,19 @@ let LF='all';
 const wStat=w=>{const p=P[w];return !p||!p.k?'new':p.b>=2?'done':'weak'};
 function renderList(el){
   if(el&&el.dataset&&el.dataset.k)LF=el.dataset.k;else if(el&&el.dataset)LF='all';
-  const names={all:'كل الكلمات',done:'ثابتة ✅',weak:'محتاجة شغل',new:'لسه ما اتختبرتش'};
-  const cnt={all:W.length,done:0,weak:0,new:0};W.forEach(x=>cnt[wStat(x[0])]++);
+  const names={all:'كل الكلمات',focus:'⭐ مختارة',done:'ثابتة ✅',weak:'محتاجة شغل',new:'لسه ما اتختبرتش'};
+  const cnt={all:W.length,focus:(S.focus||[]).length,done:0,weak:0,new:0};W.forEach(x=>cnt[wStat(x[0])]++);
   $('lTitle').textContent=names[LF];
   $('lFilt').innerHTML=Object.keys(names).map(k=>`<button class="${LF===k?'on':''}" data-a="lf" data-k="${k}">${names[k]} (${cnt[k]})</button>`).join('');
   const tested=cnt.done+cnt.weak,pct=Math.round(cnt.done/W.length*100);
-  $('lSum').innerHTML=`<b>التقدّم: ${cnt.done} من ${W.length} كلمة ثابتة (${pct}%)</b><div style="height:12px;background:var(--line);border-radius:8px;margin:8px 0;overflow:hidden"><div style="height:100%;width:${pct}%;background:var(--ok)"></div></div>
+  $('lSum').innerHTML=`<p style="margin:0 0 10px">⭐ دوسي على النجمة تحت أي كلمة عشان روفان تركز عليها. اخترتي <b>${cnt.focus}</b> كلمة.${cnt.focus?' <button data-a="favGo" style="min-height:36px;padding:2px 12px;font-size:15px;background:var(--coral);color:#fff">▶ ابدأ بيهم</button> <button data-a="favClear" style="min-height:36px;padding:2px 12px;font-size:15px">مسح الاختيار</button>':''}</p><b>التقدّم: ${cnt.done} من ${W.length} كلمة ثابتة (${pct}%)</b><div style="height:12px;background:var(--line);border-radius:8px;margin:8px 0;overflow:hidden"><div style="height:100%;width:${pct}%;background:var(--ok)"></div></div>
   <small>«ثابتة» يعني قالتها وفهمتها وعرفت أول حرف وكتبته صح من أول مرة، في يومين مختلفين على الأقل. «محتاجة شغل» يعني اتختبرت فيها وغلطت أو لسه محتاجة تتأكد في يوم تاني. اتختبرت في ${tested} كلمة لحد دلوقتي.</small>`;
-  const show1=x=>LF==='all'||wStat(x[0])===LF;
+  const show1=x=>LF==='all'||(LF==='focus'?(S.focus||[]).includes(x[0]):wStat(x[0])===LF);
   $('lgrid').innerHTML=Object.entries(CATS).map(([k,v])=>{const ws=W.filter(x=>x[1]===k&&show1(x));if(!ws.length)return '';return `<h2 class="grp">${v}</h2><div class="grid">${ws.map(x=>{
     const w=x[0],ph=photo(w),p=P[w],pic=ph?`<img src="${ph}" alt="">`:x[2][0];
     const st=!p||!p.k?'لسه':`${p.b>=2?'ثابتة ✅':'محتاجة شغل'}<br>🗣️${IC(p.k.say)} 👂${IC(p.k.und)} 🔤${IC(p.k.let)} ✍️${IC(p.k.wri)}`;
     return `<div class="tile"><div class="tp ${!ph&&glen(x[2][0])>1?'multi':''}" data-a="hear" data-k="${w}">${pic}</div><b class="en" data-a="hear" data-k="${w}">${w}</b><small>${st}</small>
-    <div class="acts"><button data-a="addph" data-k="${w}">📷 صورة</button>${ph?`<button data-a="delph" data-k="${w}" aria-label="شيل الصورة">✖</button>`:''}</div></div>`}).join('')}</div>`}).join('')||'<p class="legend">مفيش كلمات هنا لسه.</p>';
+    <div class="acts"><button data-a="fav" data-k="${w}" style="${(S.focus||[]).includes(w)?'background:var(--sun);color:#1d2b53':''}" aria-label="ركّزي على الكلمة">${(S.focus||[]).includes(w)?'⭐':'☆'}</button><button data-a="addph" data-k="${w}">📷</button>${ph?`<button data-a="delph" data-k="${w}" aria-label="شيل الصورة">✖</button>`:''}</div></div>`}).join('')}</div>`}).join('')||'<p class="legend">مفيش كلمات هنا لسه.</p>';
   show('list');
 }
 
@@ -1012,6 +1013,10 @@ const A={
   report(){RUN++;running=false;hush();stopMic();sess=null;renderReport()},
   list:renderList,
   lf(el){renderList(el)},
+  fav(el){const w=el.dataset.k;const f=S.focus||[];S.focus=f.includes(w)?f.filter(x=>x!==w):[...f,w];
+    if(S.focus.length&&!f.length)S.kind='focus';if(!S.focus.length&&S.kind==='focus')S.kind='smart';save();const y=scrollY;renderList();scrollTo(0,y)},
+  favClear(){S.focus=[];if(S.kind==='focus')S.kind='smart';save();renderList()},
+  favGo(){A.start({dataset:{}})},
   unit(el){const u=+el.dataset.k;S.units=S.units.includes(u)?S.units.filter(x=>x!==u):[...S.units,u];if(!S.units.length)S.units=[u];save();renderHome()},
   qn(el){S.qn=+el.dataset.k;save();renderHome()},
   kind(el){S.kind=el.dataset.k;save();renderHome()},

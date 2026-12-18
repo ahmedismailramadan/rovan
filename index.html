@@ -156,9 +156,9 @@ header p{margin:4px 0 0}
 .danger{background:#ffd5dc;color:#a01c35}
 </style>
 <style>
-.vrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;background:var(--card);border-radius:16px;padding:8px 12px;margin-bottom:6px}
+.vrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--card);border-radius:16px;padding:8px 12px;margin-bottom:6px}
 .vrow p{margin:0;font-size:16px}.vrow small{color:var(--ok);font-weight:700}
-.vrow button{min-height:44px;padding:4px 12px}
+.vrow button{min-height:44px;padding:4px 12px}.vrow div{display:flex;gap:6px}
 .vrow .recing{background:var(--coral);color:#fff;animation:pulse 1s infinite}
 @keyframes pulse{50%{transform:scale(1.06)}}
 </style>
@@ -166,6 +166,7 @@ header p{margin:4px 0 0}
 <div class="lhead"><h1>راجع الأصوات 🎧</h1><button data-a="home">رجوع</button></div>
 <p class="legend" id="vleg">اسمع كل جملة بـ ▶. أي جملة حاسس إنها آلية، دوس 🎙️ وقولها بصوتك (أو صوت ماما)، ودوس تاني لما تخلص. التسجيل بيحل محل الصوت الآلي. لما تخلص، ارجع للصفحة الرئيسية ودوس «نزّل ملف الأصوات» وابعته لـClaude.</p>
 <p class="legend">نصيحة: سجّل في مكان هادي، والموبايل قريب منك، واتكلم بنفس الطريقة اللي بتكلم بيها روفان.</p>
+<div id="vKeyBox" class="hide box" style="margin:0 0 12px"><p style="margin:0 0 8px">الصوت الأصلي للجملة دي مش محفوظ على الجهاز ده، فلازم أعمله تاني من ElevenLabs. حط المفتاح هنا ودوس ↩️ تاني (المفتاح مش بيتحفظ):</p><input class="name" id="vKey" type="password" autocomplete="off" placeholder="API key (sk_...)"></div>
 <div id="vlist"></div>
 </main></div>
 <div id="report" class="hide"><main>
@@ -393,6 +394,13 @@ const clipList=()=>[...Object.keys(PH),...W.map(x=>'w:'+x[0]),...[...new Set(W.m
 const voiceReady=()=>!!AUD.__meta&&AUD.__meta.name===nm()&&clipList().every(k=>AUD[k]);
 const siteReady=()=>!!SITE&&SITE.name===nm()&&clipList().every(k=>SITE.files.includes(k));
 let genBusy=false;
+async function elFetch(k,key,vid,model,tries=0){
+  const r=await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(vid)}?output_format=mp3_44100_64`,{method:'POST',headers:{'xi-api-key':key,'Content-Type':'application/json','Accept':'audio/mpeg'},
+    body:JSON.stringify({text:k.startsWith('l:')?k.slice(2).toUpperCase()+'.':textOf(k),model_id:model,voice_settings:{stability:.55,similarity_boost:.8}})});
+  if((r.status===409||r.status===429||r.status>=500)&&tries<5){await new Promise(z=>setTimeout(z,1500*(tries+1)));return elFetch(k,key,vid,model,tries+1)}
+  if(!r.ok){let d='';try{d=(await r.json()).detail;d=d&&(d.message||d.status||JSON.stringify(d))}catch(e){}throw new Error(r.status+' '+(d||''))}
+  return r.blob();
+}
 async function genVoices(){
   if(genBusy)return;const key=$('elKey').value.trim(),vid=$('elVoice').value.trim(),model=$('elModel').value;
   const msg=$('elMsg');if(!key||!vid){msg.textContent='اكتب مفتاح الـAPI والـVoice ID الأول';return}
@@ -401,13 +409,8 @@ async function genVoices(){
   if(fresh){await IDB.clear();AUD={}}
   const todo=items.filter(k=>!AUD[k]);let n=items.length-todo.length,fail=null;
   msg.textContent=`بجهّز الأصوات… ${n}/${items.length}`;
-  const one=async(k,tries=0)=>{
-    const r=await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(vid)}?output_format=mp3_44100_64`,{method:'POST',headers:{'xi-api-key':key,'Content-Type':'application/json','Accept':'audio/mpeg'},
-      body:JSON.stringify({text:k.startsWith('l:')?k.slice(2).toUpperCase()+'.':textOf(k),model_id:model,voice_settings:{stability:.55,similarity_boost:.8}})});
-    if((r.status===409||r.status===429||r.status>=500)&&tries<5){await new Promise(z=>setTimeout(z,1500*(tries+1)));return one(k,tries+1)}
-    if(!r.ok){let d='';try{d=(await r.json()).detail;d=d&&(d.message||d.status||JSON.stringify(d))}catch(e){}throw new Error(r.status+' '+(d||''))}
-    const b=await r.blob();AUD[k]=b;await IDB.put(k,b);n++;msg.textContent=`بجهّز الأصوات… ${n}/${items.length}`;
-  };
+  const one=async k=>{const b=await elFetch(k,key,vid,model);AUD[k]=b;await IDB.put(k,b);n++;msg.textContent=`بجهّز الأصوات… ${n}/${items.length}`};
+
   try{
     let i=0;if(todo.length){try{await one(todo[i++])}catch(e){fail=e}}
     const worker=async()=>{while(i<todo.length&&!fail){const k=todo[i++];try{await one(k)}catch(e){if(!fail)fail=e}}};
@@ -437,8 +440,19 @@ async function renderVoices(open=true){
   if(open===true||open&&open.dataset){show('voices');await syncFromSite();const l=$('vleg');if(l)l.textContent='اسمع كل جملة بـ ▶. أي جملة حاسس إنها آلية، دوس 🎙️ وقولها بصوتك (أو صوت ماما)، ودوس تاني لما تخلص. التسجيل بيحل محل الصوت الآلي. لما تخلص، ارجع للصفحة الرئيسية ودوس «نزّل ملف الأصوات» وابعته لـClaude.'}
   const rec=AUD.__rec||[];
   $('vlist').innerHTML=clipList().map(k=>{const t=k.startsWith('l:')?'حرف '+k.slice(2).toUpperCase():textOf(k);
-    return `<div class="vrow"><p class="${isAr(t)?'':'en'}">${t} ${rec.includes(k)?'<small>· صوتك ✓</small>':''}</p><button data-a="vplay" data-k="${k}" aria-label="اسمع">▶</button><button data-a="vrec" data-k="${k}" aria-label="سجّل">🎙️</button></div>`}).join('');
+    return `<div class="vrow"><p class="${isAr(t)?'':'en'}">${t} ${rec.includes(k)?'<small>· صوتك ✓</small>':''}</p><div><button data-a="vplay" data-k="${k}" aria-label="اسمع">▶</button><button data-a="vrec" data-k="${k}" aria-label="سجّل">🎙️</button>${rec.includes(k)?`<button data-a="vundo" data-k="${k}" aria-label="رجّع الأصلي">↩️</button>`:''}</div></div>`}).join('');
   show('voices');
+}
+async function undoRec(el){
+  const k=el.dataset.k;let b=AUD['orig:'+k];
+  if(!b){
+    const key=$('vKey').value.trim(),m=AUD.__meta||SITE||{};
+    if(!key||!m.voice){$('vKeyBox').classList.remove('hide');$('vKey').focus();return}
+    el.textContent='⏳';
+    try{b=await elFetch(k,key,m.voice,m.model||'eleven_multilingual_v2')}catch(e){el.textContent='❌';const l=$('vleg');if(l)l.textContent='❌ ما قدرتش أجيب الصوت الأصلي: '+(/401|400/.test(e.message)?'المفتاح غلط':e.message);return}
+  }
+  AUD[k]=b;await IDB.put(k,b);AUD.__rec=(AUD.__rec||[]).filter(x=>x!==k);await IDB.put('__rec',AUD.__rec);
+  renderVoices(false);say(k);
 }
 async function toggleRec(el){
   const k=el.dataset.k;
@@ -449,6 +463,7 @@ async function toggleRec(el){
     recMR.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
     recMR.onstop=async()=>{el.classList.remove('recing');el.textContent='🎙️';
       const b=new Blob(chunks,{type:recMR.mimeType||'audio/webm'});if(b.size<2000)return;
+      if(!(AUD.__rec||[]).includes(k)&&AUD[k]&&!AUD['orig:'+k]){AUD['orig:'+k]=AUD[k];await IDB.put('orig:'+k,AUD[k])}
       AUD[k]=b;await IDB.put(k,b);AUD.__rec=[...new Set([...(AUD.__rec||[]),k])];await IDB.put('__rec',AUD.__rec);
       renderVoices(false);say(k)};
     recMR.start();el.classList.add('recing');el.textContent='⏹';
@@ -773,6 +788,7 @@ const A={
   voices:renderVoices,
   vplay(el){say(el.dataset.k)},
   vrec(el){toggleRec(el)},
+  vundo(el){undoRec(el)},
   tryV(){say('hello','w:turtle')},
   report(){RUN++;running=false;stopMic();sess=null;renderReport()},
   list:renderList,

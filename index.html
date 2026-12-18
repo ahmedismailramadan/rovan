@@ -54,10 +54,12 @@ header p{margin:4px 0 0}
 <div class="stat"><b id="sWeak">0</b><span>محتاجة شغل</span></div>
 <div class="stat"><b id="sNew">0</b><span>لسه ما اتختبرتش</span></div>
 </div>
-<button class="go" data-a="start">▶ ابدأ</button>
+<button class="go" data-a="start">▶ ابدأ الكلمات</button>
+<button class="go" data-a="start" data-k="exam" style="margin-top:12px;background:var(--ink);color:var(--bg);box-shadow:0 7px 0 #0b1430">📝 أسئلة الامتحان (شيت المدرسة)</button>
 <p class="note" id="micNote"></p>
 <div class="links"><button data-a="report" id="lastB" class="hide">📋 نتيجة آخر جولة</button><button data-a="list">📚 كل الكلمات</button></div>
-<div class="box"><h2>نوع الجولة</h2><div class="seg" id="kinds"></div><p class="note" id="kindNote" style="text-align:start"></p></div>
+<div class="box"><h2>📝 أسئلة الامتحان</h2><p class="note" style="text-align:start;margin:0 0 10px">نفس أسئلة شيت المراجعة النهائية: اختيار الكلمة، Yes/No، العد، «أنا مين؟»، المختلف، الأشكال، وأول حرف. أي سؤال تغلط فيه بيرجع لها تاني.</p><div class="chips" id="units"></div><div class="seg" id="qns" style="margin-top:10px"></div></div>
+<div class="box"><h2>نوع جولة الكلمات</h2><div class="seg" id="kinds"></div><p class="note" id="kindNote" style="text-align:start"></p></div>
 <div class="box"><h2>عدد الكلمات</h2><div class="seg" id="sizes"></div></div>
 <div class="box"><h2>المجموعات</h2><div class="chips" id="cats"></div></div>
 <div class="box"><h2>🎙️ صوت طبيعي (ElevenLabs)</h2><p id="elState" style="margin:0 0 10px"></p>
@@ -183,7 +185,7 @@ header p{margin:4px 0 0}
 </main></div>
 <script>
 {
-const CATS={colors:'ألوان 🎨',body:'جسمي ✋',animals:'حيوانات 🐾',things:'حاجات 🎒',home:'البيت والعيلة 🏠',food:'أكل 🍌',numbers:'أرقام 🔢',actions:'أفعال 🏃',nature:'طبيعة 🌳'};
+const CATS={colors:'ألوان 🎨',body:'جسمي ✋',animals:'حيوانات 🐾',things:'حاجات 🎒',home:'البيت والعيلة 🏠',food:'أكل 🍌',numbers:'أرقام 🔢',shapes:'أشكال وحواس 🔺',actions:'أفعال 🏃',nature:'طبيعة 🌳'};
 const W=[
 ['orange','colors',['🟠','🍊','🥕','🏀']],
 ['red','colors',['🔴','🍎','❤️','🍓','🚒']],
@@ -272,15 +274,56 @@ const W=[
 ['tree','nature',['🌳','🌲','🌴']],
 ['rock','nature',['🪨','🪨🪨']],
 ['log','nature',['🪵','🪵🔥']],
-['leaf','nature',['🍃','🍁','🍂','🌿']]
+['leaf','nature',['🍃','🍁','🍂','🌿']],
+['candy','food',['🍬','🍭','🍬🍭']],
+['egg','food',['🥚','🥚🥚']],
+['coconut','food',['🥥','🥥🌴']],
+['apple','food',['🍎','🍏','🍎🍎']],
+['tea','food',['🍵','☕']],
+['triangle','shapes',['🔺','📐']],
+['circle','shapes',['🔴','⚪','🟢']],
+['rectangle','shapes',['▬','🚪']],
+['see','shapes',['👀','👁️']],
+['smell','shapes',['👃🌸','👃']],
+['taste','shapes',['👅','😋']],
+['feel','shapes',['🤚','🧸🤚']],
+['hear','shapes',['👂','👂🎵']],
+['trail','nature',['🛤️','🥾']],
+['sky','nature',['☁️','🌤️','🌈']],
+['ground','nature',['🟫','🏜️']],
+['trunk','animals',['🐘']],
+['owl','animals',['🦉','🦉🌙']],
+['hen','animals',['🐔','🐓']],
+['bats','animals',['🦇🦇','🦇🦇🦇']],
+['bees','animals',['🐝🐝🐝','🐝🐝']],
+['ears','body',['👂👂','🐰']],
+['legs','body',['🦵🦵','🦵']],
+['elbow','body',['💪']],
+['rope','things',['🪢']],
+['wall','things',['🧱']],
+['shoe','things',['👟','👞']],
+['shelf','things',['🗄️','📚']],
+['dollhouse','home',['🏠🪆','🏡🪆']],
+['dad','home',['👨','👨‍👧']],
+['brother','home',['👦🧒','👦']],
+['apartment','home',['🏢','🏬']],
+['farmer','home',['👨‍🌾','👩‍🌾']],
+['run','actions',['🏃','🏃‍♀️']],
+['dance','actions',['💃','🕺']],
+['build','actions',['🏗️','👷🧱']],
+['hop','actions',['🐇💨','🦘']],
+['help','actions',['🤝','🧑‍🤝‍🧑']],
+['play music','actions',['🎹','🎸','🥁']],
+['go shopping','actions',['🛒','🛍️']]
 ];
 const INT=[1,1,2,4,7,14];
 const $=id=>document.getElementById(id);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let P=LS.get('kg_prog',{});
-let S=Object.assign({cats:Object.keys(CATS),n:8,kind:'smart',name:'روفان'},LS.get('kg_set2',{}));
+let S=Object.assign({cats:Object.keys(CATS),n:8,kind:'smart',name:'روفان',units:[1,2,3,4],qn:20},LS.get('kg_set2',{}));
 let stars=LS.get('kg_stars',0);
 let last=LS.get('kg_last',null);
+const ensureCats=()=>{for(const k of Object.keys(CATS))if(!(S.seenCats||[]).includes(k)){if(!S.cats.includes(k))S.cats.push(k)}S.seenCats=Object.keys(CATS)};
 const save=()=>{LS.set('kg_prog',P);LS.set('kg_set2',S);LS.set('kg_stars',stars)};
 const today=()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*60000)/864e5)};
 const entry=w=>W.find(x=>x[0]===w);
@@ -346,10 +389,20 @@ traceOk:'برافو! كده انتي عارفة تكتبيه.',
 later:'شاطرة، هنتمرن عليه تاني.',
 comesBack:'الكلمة دي هترجعلك تاني كمان شوية.',
 done:'برافو يا NAME! خلصنا كل الكلمات. روحي نادي ماما عشان تشوف شطارتك.',
+ex_start:'يلا يا NAME، نحل أسئلة الامتحان زي اللي في المدرسة! اسمعي كل سؤال كويس.',
+ex_whatIs:'دي إيه؟ اختاري الكلمة الصح.',
+ex_yesNo:'قولي yes أو no، أو دوسي على الإجابة.',
+ex_tapPic:'دوسي على الصورة الصح.',
+ex_tap:'دوسي على الإجابة الصح.',
+ex_who:'أنا مين؟ دوسي على الصورة الصح.',
+ex_odd:'مين المختلف فيهم؟ دوسي عليه.',
+ex_count:'عدّي كويس… كام واحد؟',
+ex_wrong:'لأ يا حبيبتي، الإجابة الصح هي',
+ex_done:'برافو يا NAME! خلصنا أسئلة الامتحان. روحي نادي ماما عشان تشوف النتيجة.',
 pr1:'برافو عليكي يا NAME!',pr2:'شاطرة يا قلبي!',pr3:'الله! جدعة يا NAME!',pr4:'ممتاز يا بطلة!',pr5:'هايلة يا NAME!',pr6:'أيوه كده! برافو!'
 };
 const pr=()=>'pr'+(1+(Math.random()*6|0));
-const textOf=p=>p.startsWith('w:')?p.slice(2):p.startsWith('l:')?p.slice(2).toUpperCase():PH[p]?PH[p].replace(/NAME/g,nm()):p;
+const textOf=p=>p.startsWith('w:')||p.startsWith('e:')?p.slice(2):p.startsWith('l:')?p.slice(2).toUpperCase():PH[p]?PH[p].replace(/NAME/g,nm()):p;
 let vEn=null,vAr=null,speaking=false,muteUntil=0,AUD={};
 const pickV=()=>{try{const v=speechSynthesis.getVoices();vEn=v.find(x=>/^en[-_]US/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null;vAr=v.find(x=>/^ar[-_]EG/i.test(x.lang))||v.find(x=>/^ar/i.test(x.lang))||null}catch(e){}};
 try{pickV();speechSynthesis.onvoiceschanged=pickV}catch(e){}
@@ -372,7 +425,7 @@ const IDB={db:null,
   all(){return new Promise(res=>{const o={};try{const r=this.db.transaction('c').objectStore('c').openCursor();r.onsuccess=()=>{const c=r.result;if(c){o[c.key]=c.value;c.continue()}else res(o)};r.onerror=()=>res(o)}catch(e){res(o)}})},
   clear(){return new Promise(res=>{try{const t=this.db.transaction('c','readwrite');t.objectStore('c').clear();t.oncomplete=res;t.onerror=res}catch(e){res()}})}};
 /* voices published on the website (audio/ folder), shared by every phone */
-const fname=(k,e='mp3')=>k.replace(':','_').replace(/ /g,'-')+'.'+e;
+const fname=(k,e='mp3')=>k.replace(':','_').replace(/[^A-Za-z0-9_-]+/g,'-')+'.'+e;
 const extOf=b=>/webm/.test(b.type)?'webm':/ogg/.test(b.type)?'ogg':/mp4|aac|m4a/.test(b.type)?'m4a':'mp3';
 let SITE=null;const SB={};
 function siteClip(k){if(!SITE||!SITE.files.includes(k))return Promise.resolve(null);
@@ -392,7 +445,7 @@ async function dlVoices(){
   }catch(e){msg.textContent='❌ ما قدرتش أعمل الملف هنا. افتح اللعبة من رابط GitHub على الكمبيوتر وجرب تاني.'}
 }
 IDB.open().then(()=>IDB.all()).then(o=>{AUD=o;if(!$('home').classList.contains('hide'))renderVoice()}).catch(()=>{});
-const clipList=()=>[...Object.keys(PH),...W.map(x=>'w:'+x[0]),...[...new Set(W.map(x=>'l:'+x[0][0]))]];
+const clipList=()=>[...new Set([...Object.keys(PH),...W.map(x=>'w:'+x[0]),...W.map(x=>'l:'+x[0][0]),...examClips()])];
 const voiceReady=()=>!!AUD.__meta&&AUD.__meta.name===nm()&&clipList().every(k=>AUD[k]);
 const siteReady=()=>!!SITE&&SITE.name===nm()&&clipList().every(k=>SITE.files.includes(k));
 let genBusy=false;
@@ -673,6 +726,149 @@ async function runCard(c,ck){
   return r;
 }
 
+/* ---------- school review sheet (EAL sheet KG1) ---------- */
+const NUMW=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'];
+const UNITS={1:'Unit 1 · School is cool',2:'Unit 2 · My five senses',3:'Unit 3 · Home',4:'Unit 4 · Animals'};
+const rep=(p,n)=>Array(n).fill(p).join('');
+const word=(u,pic,opts,a)=>({u,t:'word',pics:[pic],opts,a,ins:'ex_whatIs'});
+const yn=(u,pic,q,a,y='Yes',n='No')=>({u,t:'yn',pics:pic?[pic]:[],q,opts:[y,n],a:a?y:n,ins:'ex_yesNo'});
+const pick=(u,q,opts,a,ins='ex_tapPic',sizes)=>({u,t:'pick',q,opts,a,ins,sizes});
+const cnt=(u,p,n,opts)=>({u,t:'count',pics:[rep(p,n)],q:'How many?',opts:opts.map(String),a:String(n),ins:'ex_count'});
+const odd=(u,opts,a)=>({u,t:'pick',q:'Circle the odd one.',opts,a,ins:'ex_odd'});
+const fl=(u,w)=>({u,t:'letter',w});
+const EX=[
+/* unit 1 */
+word(1,'📕',['Book','Marker'],'Book'),word(1,'✏️',['Pencil','Picture'],'Pencil'),word(1,'🖼️',['Picture','Tape'],'Picture'),
+yn(1,'🖼️','Is this tape?',false),yn(1,'🖊️','Is this marker?',true),yn(1,'✏️','Is this pencil?',true),
+word(1,'🔴',['Red','Blue','Pink'],'Red'),word(1,'🟣',['Orange','Purple','Blue'],'Purple'),word(1,'🟠',['Pink','Orange','Red'],'Orange'),word(1,'🔵',['Blue','Purple','Orange'],'Blue'),word(1,'🩷',['Red','Pink','Blue'],'Pink'),
+word(1,'📓',['Journal','Backpack','Jacket'],'Journal'),word(1,'🎒',['Jacket','Backpack','Journal'],'Backpack'),word(1,'🧥',['Backpack','Journal','Jacket'],'Jacket'),
+word(1,'🐢',['Turtle','Computer','Puppet'],'Turtle'),word(1,'💻',['Markers','Computer','Turtle'],'Computer'),word(1,'🖍️',['Puppet','Markers','Computer'],'Markers'),
+fl(1,'markers'),fl(1,'puppet'),fl(1,'computer'),fl(1,'turtle'),
+word(1,'🧥',['Puppet','Jacket'],'Jacket'),word(1,'🐢',['Turtle','Picture'],'Turtle'),word(1,'🖍️',['Pencil','Markers'],'Markers'),
+yn(1,'🟦','Is this purple?',false),yn(1,'🎒','Is this backpack?',true),yn(1,'📓','Is this computer?',false),yn(1,'✏️','Is this marker?',false),
+cnt(1,'🕯️',4,[3,4,5]),cnt(1,'🕯️',5,[2,5,6]),
+/* unit 2 */
+word(2,'👀',['See','Hear','Taste'],'See'),word(2,'👃',['Feel','Smell','See'],'Smell'),word(2,'👅',['Taste','Hear','Smell'],'Taste'),word(2,'✋',['See','Feel','Taste'],'Feel'),word(2,'👂',['Smell','Feel','Hear'],'Hear'),
+word(2,'🌸',['Flower','Banana'],'Flower'),word(2,'🌱',['Grass','Flower'],'Grass'),word(2,'🍌',['Grass','Banana'],'Banana'),
+word(2,'🛤️',['Trail','Tree'],'Trail'),word(2,'🌳',['Rock','Tree'],'Tree'),word(2,'🪨',['Rock','Apple'],'Rock'),word(2,'🍎',['Tree','Apple'],'Apple'),
+pick(2,'Who am I? I am red. You can eat me.',['🍎','🌸'],'🍎','ex_who'),pick(2,'Who am I? I am beautiful. You can smell me.',['🌸','🪨'],'🌸','ex_who'),
+odd(2,['🌳','🌳','🌳','🌸'],'🌸'),odd(2,['🛤️','🪨','🛤️','🛤️'],'🪨'),odd(2,['🍎','🪨','🪨','🪨'],'🍎'),
+word(2,'🔴',['Triangle','Circle'],'Circle'),word(2,'▬',['Rectangle','Circle'],'Rectangle'),word(2,'🔺',['Triangle','Rectangle'],'Triangle'),
+pick(2,'Circle the big shape.',['🔴','🔴'],'big','ex_tapPic',[1,.45]),pick(2,'Circle the little triangle.',['🔺','🔺'],'little','ex_tapPic',[1,.45]),
+yn(2,'🍵 🍵','Are they the same?',true),yn(2,'🧼 🍋‍🟩','Are they the same?',false),yn(2,'🧼 🧼','Are they the same?',true),
+word(2,'🍵',['Tea','Lime','Soap'],'Tea'),word(2,'🧼',['Lime','Soap','Tea'],'Soap'),word(2,'🍋‍🟩',['Soap','Tea','Lime'],'Lime'),
+word(2,'☝️',['Finger','Green','Feet'],'Finger'),word(2,'🟢',['Gold','Green','Five'],'Green'),word(2,'🦶',['Feet','Five','Finger'],'Feet'),word(2,'🥇',['Green','Gold','Feet'],'Gold'),word(2,'🖐️',['Four','Five','Finger'],'Five'),word(2,'🎮',['Go','Game','Green'],'Game'),
+yn(2,'🍬','Is it sweet?',true,'Yes, it is.',"No, it isn't."),yn(2,'🍋‍🟩','Is it sweet?',false,'Yes, it is.',"No, it isn't."),yn(2,'🥚','Is it sweet?',false,'Yes, it is.',"No, it isn't."),yn(2,'🍪','Is it sweet?',true,'Yes, it is.',"No, it isn't."),
+word(2,'🐘',['Elephant','Apple'],'Elephant'),word(2,'🪢',['Rope','Elephant'],'Rope'),pick(2,'Point to the wall.',['🧱','🐘'],'🧱'),yn(2,'🐘','Is it big?',true,'Yes, it is.',"No, it isn't."),
+cnt(2,'🥥',2,[1,3,2]),cnt(2,'🍎',3,[4,5,3]),cnt(2,'🐠',5,[5,4,2]),
+word(2,'🥥',['Coconut','Caterpillar'],'Coconut'),word(2,'🐛',['Coconut','Caterpillar'],'Caterpillar'),
+/* unit 3 */
+word(3,'🏠',['House','Mom','Bathroom'],'House'),word(3,'🛁',['Bedroom','Bathroom','Kitchen'],'Bathroom'),word(3,'🛋️',['Living room','Kitchen','Bedroom'],'Living room'),word(3,'🛏️',['Kitchen','Bedroom','House'],'Bedroom'),word(3,'🍳',['Kitchen','Bathroom','Living room'],'Kitchen'),
+word(3,'👩',['Dad','Mom','Grandma'],'Mom'),word(3,'👨',['Dad','Grandpa','Mom'],'Dad'),word(3,'👵',['Mom','Grandma','Grandpa'],'Grandma'),word(3,'👴',['Grandpa','Dad','Grandma'],'Grandpa'),
+yn(3,'🪆','Is this a car?',false),yn(3,'🏠🪆','Is this a dollhouse?',true),yn(3,'🚗','Is this a car?',true),
+word(3,'🪆',['Doll','Car','Dollhouse'],'Doll'),
+word(3,'🏃',['Run','Play'],'Run'),word(3,'💃',['Read','Dance'],'Dance'),word(3,'🏊',['Swim','Brother'],'Swim'),word(3,'👧📖',['Go','Read'],'Read'),word(3,'👦🧒',['Brother','Swim'],'Brother'),
+word(3,'🏗️',['Build','Box','Elbow'],'Build'),word(3,'🏢',['Floors','Apartment','Box'],'Apartment'),word(3,'📦',['Box','Elbow','Build'],'Box'),word(3,'💪',['Shoulder','Elbow','Floors'],'Elbow'),word(3,'🤷',['Elbow','Shoulder','Apartment'],'Shoulder'),
+fl(3,'octopus'),fl(3,'kangaroo'),fl(3,'kick'),fl(3,'box'),
+word(3,'🐙',['Octopus','Kangaroo','Kick'],'Octopus'),word(3,'🦘',['Kick','Kangaroo','Octopus'],'Kangaroo'),
+word(3,'🎹',['Play music','Go shopping','Work'],'Play music'),word(3,'🛒',['Fly kites','Go shopping','Help'],'Go shopping'),word(3,'🪁',['Fly kites','Work','Play music'],'Fly kites'),word(3,'🤝',['Work','Help','Fly kites'],'Help'),word(3,'👩‍💻',['Help','Go shopping','Work'],'Work'),
+/* unit 4 */
+word(4,'🦇',['Bat','Mouse','Owl'],'Bat'),word(4,'🐭',['Lizard','Mouse','Bat'],'Mouse'),word(4,'🦎',['Owl','Lizard','Mouse'],'Lizard'),word(4,'🦉',['Owl','Bat','Lizard'],'Owl'),
+word(4,'🪽',['Wings','Bee','Sky'],'Wings'),word(4,'🐝',['Sky','Bee','Ground'],'Bee'),word(4,'☁️',['Ground','Wings','Sky'],'Sky'),word(4,'🟫',['Ground','Sky','Bee'],'Ground'),
+yn(4,'🐝','A bee can fly.',true),yn(4,'🦎','A lizard can fly.',false),
+pick(4,'A bat has...',['Wings','Legs'],'Wings','ex_tap'),pick(4,'An owl has...',['Wings','Ears'],'Wings','ex_tap'),
+pick(4,'Birds fly in the...',['Sky','Ground'],'Sky','ex_tap'),pick(4,'A bee has...',['Legs','Wings'],'Wings','ex_tap'),pick(4,'A lizard walks on the...',['Sky','Ground'],'Ground','ex_tap'),
+word(4,'🐰',['Rabbit','Hop'],'Rabbit'),word(4,'🐇💨',['Hop','Rabbit'],'Hop'),word(4,'🐒',['Rabbit','Tail'],'Tail'),word(4,'😊👍',['Tail','Nice'],'Nice'),
+word(4,'🐞',['Red spots','Green stripes','Tail'],'Red spots'),word(4,'🟩🟩🟩',['Tail','Red spots','Green stripes'],'Green stripes'),
+word(4,'🪨',['Log','Rock'],'Rock'),word(4,'🍃',['Leaf','Rock'],'Leaf'),word(4,'🪵',['Log','Frog'],'Log'),word(4,'🐸',['Frog','Hide'],'Frog'),word(4,'🙈',['Frog','Hide'],'Hide'),
+word(4,'🦈',['Shark','Shoe','Shelf'],'Shark'),word(4,'👟',['Bees','Shoe','Shark'],'Shoe'),word(4,'🗄️',['Shelf','Bees','Shoe'],'Shelf'),word(4,'🐝🐝🐝',['Shark','Shelf','Bees'],'Bees'),
+fl(4,'shark'),fl(4,'birds'),fl(4,'shelf'),fl(4,'bees'),
+yn(4,'🐰','Does a rabbit have ears?',true,'Yes, it does.',"No, it doesn't."),yn(4,'🐰','Does a rabbit have wings?',false,'Yes, it does.',"No, it doesn't."),
+word(4,'👂',['Ears','Nose','Rabbit'],'Ears'),word(4,'👃',['Rabbit','Nose','Ears'],'Nose'),
+word(4,'👨‍🌾',['Farmer','Hen'],'Farmer'),word(4,'🐔',['Hen','Farmer'],'Hen'),
+cnt(4,'🐔',11,[10,11,12]),cnt(4,'🐔',12,[12,11,10]),cnt(4,'🐔',7,[6,7,8]),cnt(4,'🐔',9,[9,8,10]),
+];
+EX.forEach((q,i)=>q.id=i);
+const ekey=t=>{const l=t.toLowerCase().replace(/\.+$/,'');if(/^\d+$/.test(t))return 'e:'+NUMW[+t];return W.some(x=>x[0]===l)?'w:'+l:'e:'+t};
+const examClips=()=>{const s=new Set();for(const q of EX){if(q.q)s.add('e:'+q.q);if(q.t==='letter')continue;for(const o of q.opts)if(!/\p{Extended_Pictographic}|▬/u.test(o))s.add(ekey(o))}return [...s]};
+const yesWords=['yes','yeah','yep','yah','ya'],noWords=['no','nope','nah','not'];
+function spokenOpt(texts,q){
+  for(const t of texts){const n=norm(t);if(!n)continue;
+    if(q.t==='yn'){const tk=n.split(' ');if(tk.some(x=>yesWords.includes(x)))return q.opts[0];if(tk.some(x=>noWords.includes(x)||x==='isn'||x==='doesn'))return q.opts[1];continue}
+    if(q.t==='count'){for(const o of q.opts)if(n.split(' ').some(x=>x===o||x===NUMW[+o]))return o;continue}
+    for(const o of q.opts)if(!/\p{Extended_Pictographic}/u.test(o)&&matches(t,o.toLowerCase()))return o}
+  return null}
+function examOpts(q){
+  if(q.t==='pick'&&/\p{Extended_Pictographic}|▬/u.test(q.opts[0]))return `<div class="choose" style="grid-template-columns:repeat(${Math.min(q.opts.length,4)},minmax(0,1fr))">${q.opts.map((o,i)=>{const v=q.sizes?(q.sizes[i]===1?'big':'little'):(q.t==='pick'&&q.ins==='ex_odd'?o+'#'+i:o);
+    return `<div class="pic" data-tap="${v}" style="cursor:pointer;aspect-ratio:1;max-height:none"><div class="emo" style="font-size:${q.sizes?Math.round(90*q.sizes[i]):60}px">${o}</div></div>`}).join('')}</div>`;
+  const mx=Math.max(...q.opts.map(o=>o.length)),fs=q.opts.length>2?(mx>9?16:mx>6?19:mx>4?24:30):(mx>12?18:mx>8?22:30);
+  return `<div class="letters" style="grid-template-columns:repeat(${q.opts.length>2?3:2},minmax(0,1fr))">${q.opts.map(o=>`<button class="en" data-tap="${o}" style="font-size:${fs}px;min-height:84px;padding:6px;overflow-wrap:anywhere">${q.t==='yn'?(o===q.opts[0]?'✓ ':'✗ '):''}${o}</button>`).join('')}</div>`;
+}
+function vExam(q){
+  const pics=(q.pics||[]).map(p=>`<div class="pic sm" style="height:auto;min-height:110px;padding:8px 16px"><div class="emo ${glen(p)>2?'multi':''}" style="${glen(p)>6?'font-size:34px;line-height:1.3':''}">${p}</div></div>`).join('');
+  stage().innerHTML=`<p class="live" style="margin:0">${UNITS[q.u]}</p>${pics}${q.q?`<div class="big en" style="font-size:clamp(24px,6vw,34px)">${q.q}</div>`:''}${examOpts(q)}`+tail;
+}
+async function runExamQ(q,ck){
+  const S_=async(...p)=>{ck();await say(...p);ck()},W_=async o=>{const x=await waitInput(o);ck();return x};
+  if(q.t==='letter'){
+    const w=q.w,L=w[0],lets=shuffle([L,...otherLetters(L,2)]);vLetter(w,pics(w)[0],lets);
+    await S_('w:'+w,'letterQtap');
+    const x=await W_({tap:true,speech:true,ms:20000});
+    const v=x.type==='tap'?x.value:x.type==='speech'?x.texts.map(parseLetter).find(Boolean):null;
+    const ok=v===L;mark(L,'okb');if(v&&!ok)mark(v,'badb');
+    if(ok){chime(true);await S_(pr(),'w:'+w,'startsWith','l:'+L)}else{chime(false);await S_('w:'+w,'startsWith','l:'+L)}
+    return ok;
+  }
+  vExam(q);
+  const qk=q.q?['e:'+q.q]:[];
+  await S_(...qk,q.ins);
+  let x=await W_({tap:true,speech:!!micKind&&q.t!=='pick',ms:20000});
+  if(x.type==='timeout'){await S_(...qk,'ex_tap');x=await W_({tap:true,speech:!!micKind&&q.t!=='pick',ms:20000})}
+  let v=x.type==='tap'?x.value:x.type==='speech'?spokenOpt(x.texts,q):null;
+  if(x.type==='speech'&&!v){live('سمعت: '+x.texts[0],'bad');await S_('ex_tap');x=await W_({tap:true,ms:20000});v=x.type==='tap'?x.value:null}
+  const ans=q.ins==='ex_odd'?q.a+'#'+q.opts.indexOf(q.a):q.a;
+  const ok=v===ans||(q.ins==='ex_odd'&&v&&v.split('#')[0]===q.a);
+  stage().querySelectorAll('[data-tap]').forEach(e=>{if(e.dataset.tap===ans||(q.ins==='ex_odd'&&e.dataset.tap.split('#')[0]===q.a))e.classList.add('okb');else if(e.dataset.tap===v)e.classList.add('badb')});
+  const ansClip=/\p{Extended_Pictographic}|▬/u.test(q.a)||q.sizes?[]:[ekey(q.a)];
+  if(ok){chime(true);await S_(pr(),...ansClip)}else{chime(false);await S_('ex_wrong',...ansClip);await W_({ms:1500})}
+  return ok;
+}
+function buildExam(){
+  const pool=shuffle(EX.filter(q=>S.units.includes(q.u)));if(!pool.length)return null;
+  const list=S.qn?pool.slice(0,S.qn):pool;
+  return {exam:true,q:list.map(q=>({id:q.id,att:0})),total:list.length,done:0,res:{},date:new Date().toLocaleDateString('ar-EG')};
+}
+const qLabel=q=>q.t==='letter'?`First letter: ${q.w}`:`${q.q?q.q+' ':''}${(q.pics||[]).join(' ')}`.trim()||q.opts.join(' / ');
+function saveExam(){if(!sess||!sess.exam)return;const ids=Object.keys(sess.res);if(!ids.length)return;
+  last={type:'exam',date:sess.date,mic:!!micKind,rows:ids.map(id=>({id:+id,...sess.res[id]}))};LS.set('kg_last',last)}
+async function runExam(){
+  const tok=++RUN,ck=()=>{if(tok!==RUN)throw 'stop'};running=true;
+  try{
+    await say('ex_start');ck();
+    while(sess.q.length){
+      bar();const c=sess.q[0],q=EX[c.id];
+      const ok=await runExamQ(q,ck);sess.q.shift();
+      const r=sess.res[c.id]||(sess.res[c.id]={first:ok,later:null});if(c.att>0)r.later=ok;
+      if(ok){stars+=c.att?1:2;sess.done++}
+      else if(c.att<1){c.att++;sess.q.splice(Math.min(4,sess.q.length),0,c)}
+      else sess.done++;
+      save();saveExam();bar();
+    }
+    stage().innerHTML=`<div class="cheer">🎉📝🎉</div><h2 class="big" style="font-size:40px">برافو يا ${nm()}!</h2>`+tail+`<button class="go" data-a="report" style="margin-top:10px">👩 ماما: شوفي النتيجة</button>`;
+    chime(true);await say('ex_done');
+  }catch(e){if(e!=='stop')console.error(e)}
+  finally{if(tok===RUN){running=false;stopMic()}}
+}
+function renderExamReport(){
+  const rows=last.rows.filter(r=>EX[r.id]);const by={};for(const r of rows)(by[EX[r.id].u]||(by[EX[r.id].u]=[])).push(r);
+  const ok=rows.filter(r=>r.first).length;
+  const missed=rows.filter(r=>!r.first);
+  $('rbody').innerHTML=`<p class="legend">${last.date} · أسئلة شيت المراجعة${last.mic?'':' · الميكروفون ما كانش شغال، فكل الإجابات كانت بالضغط'}</p>
+  <div class="sum"><div><b>${ok}/${rows.length}</b><span>صح من أول مرة</span></div><div><b>${missed.filter(r=>r.later).length}</b><span>صححتها في الإعادة</span></div><div><b>${missed.filter(r=>!r.later).length}</b><span>محتاجة مذاكرة</span></div></div>
+  ${Object.keys(by).sort().map(u=>{const rs=by[u],k=rs.filter(r=>r.first).length;return `<div class="box" style="margin-top:10px"><h2 class="en" style="font-size:18px;text-align:left">${UNITS[u]} — ${k}/${rs.length}</h2>${rs.filter(r=>!r.first).map(r=>{const q=EX[r.id];return `<p style="margin:6px 0"><span class="en">${qLabel(q)}</span><br><small style="color:var(--mute)">الإجابة الصح: <b class="en">${q.t==='letter'?q.w[0].toUpperCase():q.sizes?q.a:q.a}</b> · ${r.later?'🟡 صححتها في الإعادة':'❌ لسه'}</small></p>`}).join('')||'<p style="margin:0;color:var(--ok)">كله صح من أول مرة ✅</p>'}</div>`}).join('')}`;
+  show('report');
+}
+
 /* ---------- session ---------- */
 let sess=null,RUN=0;
 function buildSession(){
@@ -688,14 +884,14 @@ function buildSession(){
   return {q:shuffle(pick).map(x=>({w:x[0],att:0,pi:0})),total:pick.length,done:0,rep:{},order:[],date:new Date().toLocaleDateString('ar-EG')};
 }
 const all1=r=>(r.say===1||r.say===-1)&&r.und===1&&r.let===1&&r.wri===1;
-function record(c,r){
+function record(c,r){if(sess.exam)return;
   const p=P[c.w]||{b:0,d:0},ok=all1(r);
   if(c.att===0){p.k={say:r.say,und:r.und,let:r.let,wri:r.wri};p.b=ok?Math.min(5,(p.b||0)+1):0}
   p.d=today()+INT[p.b||0];P[c.w]=p;
   if(!sess.rep[c.w]){sess.rep[c.w]={w:c.w,first:{say:r.say,und:r.und,let:r.let,wri:r.wri},final:ok?'ok':'weak',img:r.img};sess.order.push(c.w)}
   else{if(ok)sess.rep[c.w].final='learned';if(r.img)sess.rep[c.w].img2=r.img}
 }
-function saveReport(){if(!sess||!sess.order.length)return;last={date:sess.date,mic:!!micKind,rows:sess.order.map(w=>sess.rep[w])};LS.set('kg_last',last)}
+function saveReport(){if(!sess||sess.exam||!sess.order||!sess.order.length)return;last={date:sess.date,mic:!!micKind,rows:sess.order.map(w=>sess.rep[w])};LS.set('kg_last',last)}
 async function runSession(){
   const tok=++RUN,ck=()=>{if(tok!==RUN)throw 'stop'};
   running=true;
@@ -721,7 +917,7 @@ async function micCheck(){
   if(!micKind){
     stage().innerHTML=`<div class="cheer">⚠️</div><p class="cap">الميكروفون مش شغال هنا، فاللعبة مش هتقدر تسمع روفان وتصحح نطقها.</p>
     <p class="live" style="text-align:start">جوه تطبيق Claude أو رابط Claude الميكروفون مش متاح. افتحي اللعبة من رابط GitHub في Chrome على الأندرويد، ولما يطلب إذن الميكروفون اختاري «سماح».</p>
-    <button class="go" data-a="start">🔁 جربي تاني</button><button data-a="noMic" style="width:100%">كمّلي من غير ميكروفون</button><button data-a="home" style="width:100%">رجوع</button>`;return}
+    <button class="go" data-a="start" data-k="${sess&&sess.exam?'exam':''}">🔁 جربي تاني</button><button data-a="noMic" style="width:100%">كمّلي من غير ميكروفون</button><button data-a="home" style="width:100%">رجوع</button>`;return}
   stage().innerHTML=`<div class="cheer">🎤</div><h2 class="big" style="font-size:30px">اختبار الميكروفون</h2><p class="cap">ماما، قولي بصوت عالي: <bdi class="en" style="color:var(--coral)">hello</bdi></p><p class="live" id="live"></p>`;
   const x=await waitInput({speech:true,ms:10000});
   if(x.type==='speech'){live('✅ سمعتك: '+x.texts[0]);await new Promise(r=>setTimeout(r,1500));countdown();return}
@@ -731,7 +927,7 @@ async function micCheck(){
 }
 function countdown(){
   stage().innerHTML=`<div class="cheer">💛</div><h2 class="big" style="font-size:34px">جاهزين!</h2><p class="cap">ادّي الموبايل لـ${nm()} دلوقتي</p><p class="big" id="cd">3</p>`;
-  let n=3;const t=setInterval(()=>{n--;const e=$('cd');if(e)e.textContent=n;if(n<=0){clearInterval(t);if(sess)runSession()}},1000);
+  let n=3;const t=setInterval(()=>{n--;const e=$('cd');if(e)e.textContent=n;if(n<=0){clearInterval(t);if(sess)(sess.exam?runExam():runSession())}},1000);
 }
 
 /* ---------- home / report / list ---------- */
@@ -743,6 +939,8 @@ function renderHome(){
   $('sDone').textContent=d;$('sWeak').textContent=wk;$('sNew').textContent=nw;
   $('kinds').innerHTML=[['smart','🧠 مراجعة ذكية'],['exam','📝 امتحان']].map(([k,v])=>`<button class="${S.kind===k?'on':''}" data-a="kind" data-k="${k}">${v}</button>`).join('');
   $('kindNote').textContent=S.kind==='exam'?'كلمات عشوائية من المجموعات اللي اخترتيها، عشان تعرفي هي حافظة إيه فعلاً.':'بتبدأ بالكلمات اللي غلطت فيها والمستحقة مراجعة، وبعدين الجديدة.';
+  $('units').innerHTML=[1,2,3,4].map(u=>`<button class="chip ${S.units.includes(u)?'on':''}" data-a="unit" data-k="${u}">Unit ${u} (${EX.filter(q=>q.u===u).length})</button>`).join('');
+  $('qns').innerHTML=[[10,'10 أسئلة'],[20,'20'],[0,'كل الأسئلة']].map(([k,v])=>`<button class="${S.qn===k?'on':''}" data-a="qn" data-k="${k}">${v}</button>`).join('');
   $('sizes').innerHTML=[5,8,12,20].map(n=>`<button class="${S.n===n?'on':''}" data-a="size" data-k="${n}">${n}</button>`).join('');
   $('cats').innerHTML=Object.entries(CATS).map(([k,v])=>`<button class="chip ${S.cats.includes(k)?'on':''}" data-a="cat" data-k="${k}">${v}</button>`).join('');
   $('nameI').value=S.name;$('lastB').classList.toggle('hide',!last);renderMicNote();renderVoice();show('home');
@@ -751,6 +949,7 @@ const IC=v=>v===1?'✅':v===2?'🟡':v===-1?'—':'❌';
 function rowPic(w){const ph=photo(w),e=entry(w)[2][0];return ph?`<div class="tp"><img src="${ph}" alt=""></div>`:`<div class="tp ${glen(e)>1?'multi':''}">${e}</div>`}
 function renderReport(){
   if(!last){renderHome();return}
+  if(last.type==='exam'){renderExamReport();return}
   const rows=last.rows,ok=rows.filter(r=>r.final==='ok').length,lr=rows.filter(r=>r.final==='learned').length,wk=rows.filter(r=>r.final==='weak');
   const sk=k=>rows.filter(r=>r.first[k]!==1&&r.first[k]!==-1).map(r=>r.w);
   const focus=[['النطق 🗣️',sk('say')],['الفهم 👂',sk('und')],['أول حرف 🔤',sk('let')],['الكتابة ✍️',sk('wri')]].filter(x=>x[1].length);
@@ -773,11 +972,11 @@ function renderList(){
 /* ---------- actions ---------- */
 let resetArm=false,photoFor=null;
 const A={
-  start(){
+  start(el){
     try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}
     try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
     const n=$('nameI').value.trim();if(n)S.name=n;save();
-    sess=buildSession();if(!sess)return;
+    sess=el&&el.dataset&&el.dataset.k==='exam'?buildExam():buildSession();if(!sess)return;
     paused=false;$('over').classList.add('hide');show('play');bar();
     stage().innerHTML='<div class="cheer">🎤</div><p class="cap">بجهّز الميكروفون… لو ظهر سؤال عن الإذن، وافقي عليه</p>';
     if(dict){micKind='dict';dict.start({language:'en'}).then(micCheck,()=>{micKind=null;micCheck()});return}
@@ -786,7 +985,7 @@ const A={
   },
   resume(){if(micKind==='dict'&&dict){dict.start({language:'en'}).catch(()=>{micKind=null;if(PEND&&PEND.speech&&!PEND.tap)PEND.finish({type:'timeout'})})}
     paused=false;recFails=0;$('over').classList.add('hide');if(PEND){PEND.arm();if(PEND.speech&&micKind==='native')startRec()}},
-  home(){RUN++;running=false;hush();if(PEND)PEND.finish({type:'abort'});stopMic();saveReport();sess=null;$('over').classList.add('hide');renderHome()},
+  home(){RUN++;running=false;hush();if(PEND)PEND.finish({type:'abort'});stopMic();if(sess&&sess.exam)saveExam();else saveReport();sess=null;$('over').classList.add('hide');renderHome()},
   micRetry(){recFails=0;micCheck()},
   noMic(){micKind=null;stopMic();countdown()},
   genV:genVoices,
@@ -798,6 +997,8 @@ const A={
   tryV(){say('hello','w:turtle')},
   report(){RUN++;running=false;hush();stopMic();sess=null;renderReport()},
   list:renderList,
+  unit(el){const u=+el.dataset.k;S.units=S.units.includes(u)?S.units.filter(x=>x!==u):[...S.units,u];if(!S.units.length)S.units=[u];save();renderHome()},
+  qn(el){S.qn=+el.dataset.k;save();renderHome()},
   kind(el){S.kind=el.dataset.k;save();renderHome()},
   size(el){S.n=+el.dataset.k;save();renderHome()},
   cat(el){const k=el.dataset.k;S.cats=S.cats.includes(k)?S.cats.filter(x=>x!==k):[...S.cats,k];if(!S.cats.length)S.cats=[k];save();renderHome()},
@@ -819,7 +1020,7 @@ $('file').addEventListener('change',e=>{
     try{localStorage.setItem('kg_ph_'+photoFor,c.toDataURL('image/jpeg',.75))}catch(_){}URL.revokeObjectURL(url);renderList()};
   img.src=url;
 });
-renderHome();
+ensureCats();save();renderHome();
 }
 </script>
 </body>

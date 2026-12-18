@@ -285,14 +285,16 @@ async function genVoices(){
   if(fresh){await IDB.clear();AUD={}}
   const todo=items.filter(k=>!AUD[k]);let n=items.length-todo.length,fail=null;
   msg.textContent=`بجهّز الأصوات… ${n}/${items.length}`;
-  const one=async k=>{
+  const one=async(k,tries=0)=>{
     const r=await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(vid)}?output_format=mp3_44100_64`,{method:'POST',headers:{'xi-api-key':key,'Content-Type':'application/json','Accept':'audio/mpeg'},
       body:JSON.stringify({text:k.startsWith('l:')?k.slice(2).toUpperCase()+'.':textOf(k),model_id:model,voice_settings:{stability:.55,similarity_boost:.8}})});
+    if((r.status===409||r.status===429||r.status>=500)&&tries<5){await new Promise(z=>setTimeout(z,1500*(tries+1)));return one(k,tries+1)}
     if(!r.ok){let d='';try{d=(await r.json()).detail;d=d&&(d.message||d.status||JSON.stringify(d))}catch(e){}throw new Error(r.status+' '+(d||''))}
     const b=await r.blob();AUD[k]=b;await IDB.put(k,b);n++;msg.textContent=`بجهّز الأصوات… ${n}/${items.length}`;
   };
   try{
-    let i=0;const worker=async()=>{while(i<todo.length&&!fail){const k=todo[i++];try{await one(k)}catch(e){if(!fail)fail=e}}};
+    let i=0;if(todo.length){try{await one(todo[i++])}catch(e){fail=e}}
+    const worker=async()=>{while(i<todo.length&&!fail){const k=todo[i++];try{await one(k)}catch(e){if(!fail)fail=e}}};
     await Promise.all([worker(),worker()]);
     if(fail)throw fail;
     AUD.__meta={name:nm(),voice:vid,model};await IDB.put('__meta',AUD.__meta);

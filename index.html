@@ -29,7 +29,7 @@ header{background:var(--sun);color:#1d2b53;padding:18px 16px 70px;text-align:cen
 header h1{font-size:clamp(32px,8vw,46px);font-weight:800}
 header p{margin:4px 0 0}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:-52px 0 18px}
-.stat{background:var(--card);border-radius:22px;padding:12px 6px;text-align:center;box-shadow:0 6px 0 var(--line)}
+.stat{background:var(--card);border-radius:22px;padding:12px 6px;width:100%;cursor:pointer;text-align:center;box-shadow:0 6px 0 var(--line)}
 .stat b{display:block;font-size:34px;line-height:1}
 .stat span{font-size:14px;color:var(--mute)}
 .go{display:block;width:100%;background:var(--coral);color:#fff;font-size:28px;font-weight:800;min-height:76px;border-radius:28px;box-shadow:0 7px 0 #c2304b}
@@ -50,9 +50,9 @@ header p{margin:4px 0 0}
 <header><h1>يلا نذاكر يا روفان 🌟</h1><p>ماما تدوس «ابدأ» وتدّي الموبايل لروفان… والباقي عليّا</p></header>
 <main>
 <div class="stats">
-<div class="stat"><b id="sDone">0</b><span>ثابتة ✅</span></div>
-<div class="stat"><b id="sWeak">0</b><span>محتاجة شغل</span></div>
-<div class="stat"><b id="sNew">0</b><span>لسه ما اتختبرتش</span></div>
+<button class="stat" data-a="list" data-k="done"><b id="sDone">0</b><span>ثابتة ✅</span></button>
+<button class="stat" data-a="list" data-k="weak"><b id="sWeak">0</b><span>محتاجة شغل</span></button>
+<button class="stat" data-a="list" data-k="new"><b id="sNew">0</b><span>لسه ما اتختبرتش</span></button>
 </div>
 <button class="go" data-a="start">▶ ابدأ الكلمات</button>
 <button class="go" data-a="start" data-k="exam" style="margin-top:12px;background:var(--ink);color:var(--bg);box-shadow:0 7px 0 #0b1430">📝 أسئلة الامتحان (شيت المدرسة)</button>
@@ -177,7 +177,8 @@ header p{margin:4px 0 0}
 </main></div>
 
 <div id="list" class="hide"><main>
-<div class="lhead"><h1>كل الكلمات</h1><button data-a="home">رجوع</button></div>
+<div class="lhead"><h1 id="lTitle">كل الكلمات</h1><button data-a="home">رجوع</button></div>
+<div class="seg" id="lFilt" style="margin:10px 0"></div><div id="lSum" class="focus" style="background:var(--card);color:var(--ink)"></div>
 <p class="legend">دوسي على الكلمة عشان تسمعيها. الرموز تحت كل كلمة هي نتيجة آخر اختبار ليها: 🗣️ النطق · 👂 الفهم · 🔤 أول حرف · ✍️ الكتابة. «📷 صورة» تضيفي صورة من موبايلك، مثلاً صورة الحاجة الحقيقية اللي في البيت.</p>
 <div id="lgrid"></div>
 <p style="text-align:center;margin-top:28px"><button class="danger" data-a="reset">مسح كل التقدّم</button></p>
@@ -962,12 +963,23 @@ function renderReport(){
   <p class="legend">الصورة الصغيرة على الشمال هي الحرف زي ما كتبته بصباعها أول مرة. البرنامج بيحكم على الكتابة تقريبياً، فبصّي عليها بنفسك.</p>`;
   show('report');
 }
-function renderList(){
-  $('lgrid').innerHTML=Object.entries(CATS).map(([k,v])=>`<h2 class="grp">${v}</h2><div class="grid">${W.filter(x=>x[1]===k).map(x=>{
+let LF='all';
+const wStat=w=>{const p=P[w];return !p||!p.k?'new':p.b>=2?'done':'weak'};
+function renderList(el){
+  if(el&&el.dataset&&el.dataset.k)LF=el.dataset.k;else if(el&&el.dataset)LF='all';
+  const names={all:'كل الكلمات',done:'ثابتة ✅',weak:'محتاجة شغل',new:'لسه ما اتختبرتش'};
+  const cnt={all:W.length,done:0,weak:0,new:0};W.forEach(x=>cnt[wStat(x[0])]++);
+  $('lTitle').textContent=names[LF];
+  $('lFilt').innerHTML=Object.keys(names).map(k=>`<button class="${LF===k?'on':''}" data-a="lf" data-k="${k}">${names[k]} (${cnt[k]})</button>`).join('');
+  const tested=cnt.done+cnt.weak,pct=Math.round(cnt.done/W.length*100);
+  $('lSum').innerHTML=`<b>التقدّم: ${cnt.done} من ${W.length} كلمة ثابتة (${pct}%)</b><div style="height:12px;background:var(--line);border-radius:8px;margin:8px 0;overflow:hidden"><div style="height:100%;width:${pct}%;background:var(--ok)"></div></div>
+  <small>«ثابتة» يعني قالتها وفهمتها وعرفت أول حرف وكتبته صح من أول مرة، في يومين مختلفين على الأقل. «محتاجة شغل» يعني اتختبرت فيها وغلطت أو لسه محتاجة تتأكد في يوم تاني. اتختبرت في ${tested} كلمة لحد دلوقتي.</small>`;
+  const show1=x=>LF==='all'||wStat(x[0])===LF;
+  $('lgrid').innerHTML=Object.entries(CATS).map(([k,v])=>{const ws=W.filter(x=>x[1]===k&&show1(x));if(!ws.length)return '';return `<h2 class="grp">${v}</h2><div class="grid">${ws.map(x=>{
     const w=x[0],ph=photo(w),p=P[w],pic=ph?`<img src="${ph}" alt="">`:x[2][0];
     const st=!p||!p.k?'لسه':`${p.b>=2?'ثابتة ✅':'محتاجة شغل'}<br>🗣️${IC(p.k.say)} 👂${IC(p.k.und)} 🔤${IC(p.k.let)} ✍️${IC(p.k.wri)}`;
     return `<div class="tile"><div class="tp ${!ph&&glen(x[2][0])>1?'multi':''}" data-a="hear" data-k="${w}">${pic}</div><b class="en" data-a="hear" data-k="${w}">${w}</b><small>${st}</small>
-    <div class="acts"><button data-a="addph" data-k="${w}">📷 صورة</button>${ph?`<button data-a="delph" data-k="${w}" aria-label="شيل الصورة">✖</button>`:''}</div></div>`}).join('')}</div>`).join('');
+    <div class="acts"><button data-a="addph" data-k="${w}">📷 صورة</button>${ph?`<button data-a="delph" data-k="${w}" aria-label="شيل الصورة">✖</button>`:''}</div></div>`}).join('')}</div>`}).join('')||'<p class="legend">مفيش كلمات هنا لسه.</p>';
   show('list');
 }
 
@@ -999,6 +1011,7 @@ const A={
   tryV(){say('hello','w:turtle')},
   report(){RUN++;running=false;hush();stopMic();sess=null;renderReport()},
   list:renderList,
+  lf(el){renderList(el)},
   unit(el){const u=+el.dataset.k;S.units=S.units.includes(u)?S.units.filter(x=>x!==u):[...S.units,u];if(!S.units.length)S.units=[u];save();renderHome()},
   qn(el){S.qn=+el.dataset.k;save();renderHome()},
   kind(el){S.kind=el.dataset.k;save();renderHome()},

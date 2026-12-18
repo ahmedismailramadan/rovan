@@ -61,13 +61,14 @@ header p{margin:4px 0 0}
 <div class="box"><h2>عدد الكلمات</h2><div class="seg" id="sizes"></div></div>
 <div class="box"><h2>المجموعات</h2><div class="chips" id="cats"></div></div>
 <div class="box"><h2>🎙️ صوت طبيعي (ElevenLabs)</h2><p id="elState" style="margin:0 0 10px"></p>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button data-a="tryV" id="elTry" class="hide" style="flex:1">🔊 اسمع</button><button data-a="voices" id="elRev" class="hide" style="flex:2">🎧 راجع الأصوات وسجّل بصوتك</button></div>
 <button data-a="dlV" id="elDl" class="hide" style="width:100%;background:var(--ok);color:#fff;margin-bottom:8px">⬇️ نزّل ملف الأصوات (عشان يترفع على الموقع)</button>
 <details id="elSet"><summary style="cursor:pointer;color:var(--mute);margin-bottom:8px">تجهيز صوت جديد</summary>
 <div style="display:grid;gap:8px">
 <input class="name" id="elKey" type="password" autocomplete="off" placeholder="API key">
 <input class="name en" id="elVoice" autocomplete="off" placeholder="Voice ID">
 <select class="name" id="elModel"><option value="eleven_multilingual_v2">Multilingual v2 (ثابت)</option><option value="eleven_v3">Eleven v3 (أكثر تعبير)</option></select>
-<button data-a="genV" style="background:var(--ink);color:var(--bg)">جهّز الأصوات</button><button data-a="tryV" id="elTry" class="hide">🔊 اسمع الصوت</button></div>
+<button data-a="genV" style="background:var(--ink);color:var(--bg)">جهّز الأصوات</button></div>
 <p class="note" id="elMsg" style="text-align:start"></p>
 <p class="note" style="text-align:start">بيتعمل مرة واحدة من رابط GitHub على أي جهاز. المفتاح ما بيتحفظش. بعد ما الأصوات تجهز، نزّل ملف الأصوات وابعته لـClaude يرفعه على الموقع، فتشتغل على كل الموبايلات من غير مفتاح.</p></details></div>
 <div class="box"><h2>اسم البطلة</h2><input class="name" id="nameI" autocomplete="off"></div>
@@ -154,6 +155,19 @@ header p{margin:4px 0 0}
 .tile .acts button{min-height:40px;padding:2px 10px;font-size:15px}
 .danger{background:#ffd5dc;color:#a01c35}
 </style>
+<style>
+.vrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;background:var(--card);border-radius:16px;padding:8px 12px;margin-bottom:6px}
+.vrow p{margin:0;font-size:16px}.vrow small{color:var(--ok);font-weight:700}
+.vrow button{min-height:44px;padding:4px 12px}
+.vrow .recing{background:var(--coral);color:#fff;animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.06)}}
+</style>
+<div id="voices" class="hide"><main>
+<div class="lhead"><h1>راجع الأصوات 🎧</h1><button data-a="home">رجوع</button></div>
+<p class="legend" id="vleg">اسمع كل جملة بـ ▶. أي جملة حاسس إنها آلية، دوس 🎙️ وقولها بصوتك (أو صوت ماما)، ودوس تاني لما تخلص. التسجيل بيحل محل الصوت الآلي. لما تخلص، ارجع للصفحة الرئيسية ودوس «نزّل ملف الأصوات» وابعته لـClaude.</p>
+<p class="legend">نصيحة: سجّل في مكان هادي، والموبايل قريب منك، واتكلم بنفس الطريقة اللي بتكلم بيها روفان.</p>
+<div id="vlist"></div>
+</main></div>
 <div id="report" class="hide"><main>
 <div class="lhead"><h1>نتيجة الجولة 👩</h1><button data-a="home">الرئيسية</button></div>
 <div id="rbody"></div>
@@ -267,7 +281,7 @@ function playBlob(b){return new Promise(res=>{let done=false;const u=URL.createO
   player.onended=fin;player.onerror=fin;player.src=u;player.play().catch(fin)})}
 async function say(...parts){
   speaking=true;const c=$('cap');if(c)c.innerHTML=parts.map(p=>{const t=textOf(p);return isAr(t)?t:`<bdi class="en" style="color:var(--coral)">${t}</bdi>`}).join(' ');
-  try{for(const p of parts){const b=await siteClip(p)||AUD[p];if(b)await playBlob(b);else await sayOne(textOf(p))}}finally{speaking=false;muteUntil=Date.now()+900}
+  try{for(const p of parts){const b=AUD[p]||await siteClip(p);if(b)await playBlob(b);else await sayOne(textOf(p))}}finally{speaking=false;muteUntil=Date.now()+900}
 }
 /* saved natural voices (ElevenLabs), kept on this phone */
 const IDB={db:null,
@@ -276,10 +290,11 @@ const IDB={db:null,
   all(){return new Promise(res=>{const o={};try{const r=this.db.transaction('c').objectStore('c').openCursor();r.onsuccess=()=>{const c=r.result;if(c){o[c.key]=c.value;c.continue()}else res(o)};r.onerror=()=>res(o)}catch(e){res(o)}})},
   clear(){return new Promise(res=>{try{const t=this.db.transaction('c','readwrite');t.objectStore('c').clear();t.oncomplete=res;t.onerror=res}catch(e){res()}})}};
 /* voices published on the website (audio/ folder), shared by every phone */
-const fname=k=>k.replace(':','_').replace(/ /g,'-')+'.mp3';
+const fname=(k,e='mp3')=>k.replace(':','_').replace(/ /g,'-')+'.'+e;
+const extOf=b=>/webm/.test(b.type)?'webm':/ogg/.test(b.type)?'ogg':/mp4|aac|m4a/.test(b.type)?'m4a':'mp3';
 let SITE=null;const SB={};
 function siteClip(k){if(!SITE||!SITE.files.includes(k))return Promise.resolve(null);
-  return SB[k]||(SB[k]=fetch('audio/'+fname(k)+'?v='+SITE.v).then(r=>r.ok?r.blob():null).catch(()=>null).then(b=>{if(!b)delete SB[k];return b}))}
+  return SB[k]||(SB[k]=fetch('audio/'+fname(k,(SITE.ext||{})[k]||'mp3')+'?v='+SITE.v).then(r=>r.ok?r.blob():null).catch(()=>null).then(b=>{if(!b)delete SB[k];return b}))}
 fetch('audio/manifest.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!Array.isArray(j.files))return;SITE=j;
   if(!$('home').classList.contains('hide'))renderVoice();
   let i=0;const ks=j.files.slice();const w=async()=>{while(i<ks.length)await siteClip(ks[i++])};w();w();w()}).catch(()=>{});
@@ -288,8 +303,8 @@ async function dlVoices(){
   msg.textContent='بجهّز الملف…';
   try{
     if(!window.JSZip)await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
-    const z=new JSZip(),f=z.folder('audio');for(const k of ks)f.file(fname(k),AUD[k]);
-    f.file('manifest.json',JSON.stringify({v:Date.now(),name:nm(),voice:AUD.__meta&&AUD.__meta.voice,model:AUD.__meta&&AUD.__meta.model,files:ks},null,1));
+    const z=new JSZip(),f=z.folder('audio'),ext={};for(const k of ks){const e=extOf(AUD[k]);if(e!=='mp3')ext[k]=e;f.file(fname(k,e),AUD[k])}
+    f.file('manifest.json',JSON.stringify({v:Date.now(),name:nm(),voice:AUD.__meta&&AUD.__meta.voice,model:AUD.__meta&&AUD.__meta.model,files:ks,ext},null,1));
     const b=await z.generateAsync({type:'blob'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='rovan-voices.zip';document.body.appendChild(a);a.click();a.remove();
     msg.textContent='✅ نزل ملف rovan-voices.zip — ابعته لـClaude في المحادثة وهو يرفعه على الموقع.';
   }catch(e){msg.textContent='❌ ما قدرتش أعمل الملف هنا. افتح اللعبة من رابط GitHub على الكمبيوتر وجرب تاني.'}
@@ -330,7 +345,37 @@ function renderVoice(){const s=$('elState');if(!s)return;
   const ready=voiceReady(),have=clipList().filter(k=>AUD[k]).length;
   const site=siteReady();$('elDl').classList.toggle('hide',!ready);$('elSet').open=!site&&!ready;
   s.textContent=site?'✅ الصوت الطبيعي شغال من الموقع على أي موبايل، ومحدش محتاج يحط مفتاح.':ready?`✅ الصوت الطبيعي جاهز على الجهاز ده بس (${have} مقطع). نزّل ملف الأصوات وابعته لـClaude عشان يشتغل على كل الموبايلات.`:have?`في أصوات ناقصة (${have}/${clipList().length}) — دوس «جهّز الأصوات» يكمّل`:'الصوت دلوقتي آلي. جهّز صوت طبيعي من ElevenLabs:';
-  $('elVoice').value=S.voice||'';$('elModel').value=S.model||'eleven_multilingual_v2';$('elTry').classList.toggle('hide',!have&&!site)}
+  $('elVoice').value=S.voice||'';$('elModel').value=S.model||'eleven_multilingual_v2';$('elTry').classList.toggle('hide',!have&&!site);$('elRev').classList.toggle('hide',!ready&&!site)}
+/* record your own voice over any clip */
+let recMR=null,recKey=null,recStream=null;
+async function syncFromSite(){
+  if(voiceReady()||!siteReady())return;
+  const l=$('vleg');if(l)l.textContent='بجيب الأصوات من الموقع…';
+  for(const k of clipList())if(!AUD[k]){const b=await siteClip(k);if(b){AUD[k]=b;await IDB.put(k,b)}}
+  AUD.__meta={name:SITE.name,voice:SITE.voice,model:SITE.model};await IDB.put('__meta',AUD.__meta);
+}
+async function renderVoices(open=true){
+  if(open===true||open&&open.dataset){show('voices');await syncFromSite();const l=$('vleg');if(l)l.textContent='اسمع كل جملة بـ ▶. أي جملة حاسس إنها آلية، دوس 🎙️ وقولها بصوتك (أو صوت ماما)، ودوس تاني لما تخلص. التسجيل بيحل محل الصوت الآلي. لما تخلص، ارجع للصفحة الرئيسية ودوس «نزّل ملف الأصوات» وابعته لـClaude.'}
+  const rec=AUD.__rec||[];
+  $('vlist').innerHTML=clipList().map(k=>{const t=k.startsWith('l:')?'حرف '+k.slice(2).toUpperCase():textOf(k);
+    return `<div class="vrow"><p class="${isAr(t)?'':'en'}">${t} ${rec.includes(k)?'<small>· صوتك ✓</small>':''}</p><button data-a="vplay" data-k="${k}" aria-label="اسمع">▶</button><button data-a="vrec" data-k="${k}" aria-label="سجّل">🎙️</button></div>`}).join('');
+  show('voices');
+}
+async function toggleRec(el){
+  const k=el.dataset.k;
+  if(recMR&&recMR.state==='recording'){const same=recKey===k;recMR.stop();if(same)return}
+  try{
+    recStream=recStream||await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+    const chunks=[];recMR=new MediaRecorder(recStream);recKey=k;
+    recMR.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+    recMR.onstop=async()=>{el.classList.remove('recing');el.textContent='🎙️';
+      const b=new Blob(chunks,{type:recMR.mimeType||'audio/webm'});if(b.size<2000)return;
+      AUD[k]=b;await IDB.put(k,b);AUD.__rec=[...new Set([...(AUD.__rec||[]),k])];await IDB.put('__rec',AUD.__rec);
+      renderVoices(false);say(k)};
+    recMR.start();el.classList.add('recing');el.textContent='⏹';
+  }catch(e){el.textContent='❌';setTimeout(()=>el.textContent='🎙️',2000);
+    const l=$('vleg');if(l)l.textContent='❌ ما قدرتش أفتح الميكروفون. افتح الصفحة من رابط GitHub ووافق على إذن الميكروفون.'}
+}
 let ac=null;
 function chime(good){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const notes=good?[523,659,784]:[330,262];notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='triangle';g.gain.setValueAtTime(.16,ac.currentTime+i*.12);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+i*.12+.3);o.connect(g).connect(ac.destination);o.start(ac.currentTime+i*.12);o.stop(ac.currentTime+i*.12+.32)})}catch(e){}}
 
@@ -575,7 +620,7 @@ function countdown(){
 }
 
 /* ---------- home / report / list ---------- */
-function show(id){['home','play','report','list'].forEach(s=>$(s).classList.toggle('hide',s!==id));scrollTo(0,0)}
+function show(id){['home','play','report','list','voices'].forEach(s=>$(s).classList.toggle('hide',s!==id));scrollTo(0,0)}
 function renderMicNote(){const n=$('micNote');if(!n)return;
   n.textContent=dict||SR?'🎤 أول ما تدوسي ابدأ هيطلب إذن الميكروفون ويعمل اختبار سريع، وبعدين ادّي الموبايل لروفان.':'⚠️ الميكروفون مش متاح في المتصفح ده، فاللعبة مش هتقدر تسمع نطقها. هتعلّمها النطق وتختبر الفهم وأول حرف والكتابة بس. للنطق افتحيها في Chrome.'}
 function renderHome(){
@@ -632,6 +677,9 @@ const A={
   noMic(){micKind=null;stopMic();countdown()},
   genV:genVoices,
   dlV:dlVoices,
+  voices:renderVoices,
+  vplay(el){say(el.dataset.k)},
+  vrec(el){toggleRec(el)},
   tryV(){say('hello','w:turtle')},
   report(){RUN++;running=false;stopMic();sess=null;renderReport()},
   list:renderList,

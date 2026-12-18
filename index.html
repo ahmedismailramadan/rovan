@@ -356,12 +356,14 @@ try{pickV();speechSynthesis.onvoiceschanged=pickV}catch(e){}
 const isAr=t=>/[\u0600-\u06FF]/.test(t);
 function sayOne(t){return new Promise(res=>{let done=false;const ar=isAr(t);const fin=()=>{if(done)return;done=true;clearTimeout(to);res()};const to=setTimeout(fin,2500+t.length*(ar?110:220));
   try{const u=new SpeechSynthesisUtterance(t);u.lang=ar?(vAr?vAr.lang:'ar-EG'):'en-US';const v=ar?vAr:vEn;if(v)u.voice=v;u.rate=ar?1:.72;u.onend=fin;u.onerror=fin;speechSynthesis.speak(u)}catch(e){fin()}})}
-const player=new Audio();
-function playBlob(b){return new Promise(res=>{let done=false;const u=URL.createObjectURL(b);const fin=()=>{if(done)return;done=true;clearTimeout(to);URL.revokeObjectURL(u);res()};const to=setTimeout(fin,15000);
+const player=new Audio();let playFin=null,sayGen=0;
+function hush(){sayGen++;try{player.pause()}catch(e){}playFin&&playFin();try{speechSynthesis.cancel()}catch(e){}}
+function playBlob(b){return new Promise(res=>{let done=false;const u=URL.createObjectURL(b);const fin=()=>{if(done)return;done=true;playFin=null;clearTimeout(to);URL.revokeObjectURL(u);res()};playFin=fin;const to=setTimeout(fin,15000);
   player.onended=fin;player.onerror=fin;player.src=u;player.play().catch(fin)})}
 async function say(...parts){
   speaking=true;const c=$('cap');if(c)c.innerHTML=parts.map(p=>{const t=textOf(p);return isAr(t)?t:`<bdi class="en" style="color:var(--coral)">${t}</bdi>`}).join(' ');
-  try{for(const p of parts){const b=((AUD.__rec||[]).includes(p)&&AUD[p])||await siteClip(p)||AUD[p];if(b)await playBlob(b);else await sayOne(textOf(p))}}finally{speaking=false;muteUntil=Date.now()+900}
+  const g=sayGen;
+  try{for(const p of parts){if(g!==sayGen)break;const b=((AUD.__rec||[]).includes(p)&&AUD[p])||await siteClip(p)||AUD[p];if(b)await playBlob(b);else await sayOne(textOf(p))}}finally{speaking=false;muteUntil=Date.now()+900}
 }
 /* saved natural voices (ElevenLabs), kept on this phone */
 const IDB={db:null,
@@ -548,24 +550,27 @@ function traceOK(){
 }
 const TN=40,TC={};
 function fitMask(draw,bw,bh,x0,y0){const sc=(TN-6)/Math.max(bw,bh,1);return [sc,(TN-bw*sc)/2-x0*sc,(TN-bh*sc)/2-y0*sc]}
-function tmpl(ch){if(TC[ch])return TC[ch];
-  const B=160,c=document.createElement('canvas');c.width=c.height=B;const g=c.getContext('2d');g.font='bold 120px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(ch,B/2,B/2);
+const FONTS=['bold 120px sans-serif','120px sans-serif','bold 120px serif','120px monospace'];
+function tmpl(ch,fi=0){const id=ch+fi;if(TC[id])return TC[id];
+  const B=180,c=document.createElement('canvas');c.width=c.height=B;const g=c.getContext('2d');g.font=FONTS[fi];g.textAlign='center';g.textBaseline='middle';g.fillText(ch,B/2,B/2);
   const d=g.getImageData(0,0,B,B).data;let x0=B,y0=B,x1=0,y1=0;for(let y=0;y<B;y++)for(let x=0;x<B;x++)if(d[(y*B+x)*4+3]>60){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
   const [sc,ox,oy]=fitMask(0,x1-x0,y1-y0,x0,y0);
-  return TC[ch]=maskOf(TN,q=>{q.setTransform(sc,0,0,sc,ox,oy);q.drawImage(c,0,0)});
+  return TC[id]=maskOf(TN,q=>{q.setTransform(sc,0,0,sc,ox,oy);q.drawImage(c,0,0)});
 }
-function writeOK(letter){
-  const pts=pad.strokes.flat();let len=0;for(const st of pad.strokes)for(let i=1;i<st.length;i++)len+=Math.hypot(st[i][0]-st[i-1][0],st[i][1]-st[i-1][1]);if(len<pad.size*.25)return false;
+function rankLetters(strokes,size){
+  const pts=strokes.flat();let len=0;for(const st of strokes)for(let i=1;i<st.length;i++)len+=Math.hypot(st[i][0]-st[i-1][0],st[i][1]-st[i-1][1]);if(len<size*.25)return null;
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const[x,y]of pts){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
-  if(Math.max(x1-x0,y1-y0)<pad.size*.12)return false;
+  if(Math.max(x1-x0,y1-y0)<size*.12)return null;
   const [sc,ox,oy]=fitMask(0,x1-x0,y1-y0,x0,y0);
-  const I=maskOf(TN,g=>drawStrokes(g,pad.strokes,sc,4,'#000',ox,oy)),Id=dil(I,TN,2);
-  const sc2=ch=>{const T=tmpl(ch),p=frac(I,dil(T,TN,2)),r=frac(T,Id);return p+r?2*p*r/(p+r):0};
-  const all=[];for(const ch of 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ')all.push([ch,sc2(ch)]);
-  all.sort((a,b)=>b[1]-a[1]);
-  const L=letter.toLowerCase(),best=Math.max(sc2(L),sc2(L.toUpperCase()));
-  return best>=.4&&all.slice(0,6).some(([ch])=>ch.toLowerCase()===L);
+  const I=maskOf(TN,g=>drawStrokes(g,strokes,sc,4,'#000',ox,oy)),Id=dil(I,TN,2);
+  const f1=T=>{const p=frac(I,dil(T,TN,2)),r=frac(T,Id);return p+r?2*p*r/(p+r):0};
+  const out=[];for(const L of 'abcdefghijklmnopqrstuvwxyz'){let b=0;for(const ch of [L,L.toUpperCase()])for(let fi=0;fi<FONTS.length;fi++)b=Math.max(b,f1(tmpl(ch,fi)));out.push([L,b])}
+  return out.sort((a,b)=>b[1]-a[1]);
 }
+let RANKGAP=0,RANKMIN=.5;
+function judgeRank(rk,letter){if(!rk)return false;const L=letter.toLowerCase();if(L==='l'&&rk[0][0]==='i')return true;const i=rk.findIndex(x=>x[0]===L);if(i<0)return false;
+  return rk[i][1]>=RANKMIN&&(i===0||(i===1&&rk[0][1]-rk[1][1]<RANKGAP))}
+function writeOK(letter){return judgeRank(rankLetters(pad.strokes,pad.size),letter)}
 
 /* ---------- views ---------- */
 const stage=()=>{clearInterval(slideT);return $('stage')};
@@ -588,6 +593,7 @@ async function runCard(c,ck){
   const r={say:0,und:0,let:0,wri:0,img:null};
   const S_=async(...p)=>{ck();await say(...p);ck()},W_=async o=>{const x=await waitInput(o);ck();return x};
   const said=x=>x.type==='speech'&&x.texts.some(t=>matches(t,w));
+  const near=x=>{const b=norm(w).replace(/ /g,''),tol=Math.max(1,Math.floor(b.length/3));return x.type==='speech'&&x.texts.some(t=>{const n=norm(t);return [n.replace(/ /g,''),...n.split(' ')].some(tk=>tk&&lev(tk,b)<=tol)})};
   const heardIt=x=>{if(x.type==='speech')live('سمعت: '+x.texts[0],'bad')};
   /* 1. say it */
   vPic(pic());
@@ -599,7 +605,7 @@ async function runCard(c,ck){
       const x=await W_({speech:true,ms:10000});clearTimeout(sw);
       if(said(x)){ok=true;break}
       tries++;heardIt(x);
-      if(tries<2){if(x.type==='speech'){c.pi++;vPic(pic());await S_('close')}else await S_('louder')}
+      if(tries<2){if(x.type==='speech'){c.pi++;vPic(pic());await S_(near(x)?'close':'thinkAgain')}else await S_('louder')}
     }
     if(ok){r.say=tries===0?1:2;chime(true);await S_(pr(),WW)}
     else{
@@ -654,7 +660,7 @@ async function runCard(c,ck){
     const x=await W_({draw:true,ms:20000});
     if(x.type==='timeout'&&!pad.strokes.length){wt++;if(wt<2)await S_('writeHere');continue}
     if(!r.img)r.img=pad.png();wok=writeOK(L);
-    if(!wok){wt++;chime(false);if(wt<2){await S_('erase');pad.clear()}}
+    if(!wok){wt++;chime(false);if(wt<2){pad.clear();await S_('thinkAgain','write',LL,'inBox')}}
   }
   if(wok){r.wri=wt===0?1:2;chime(true);await S_('wroteOk')}
   else{
@@ -780,7 +786,7 @@ const A={
   },
   resume(){if(micKind==='dict'&&dict){dict.start({language:'en'}).catch(()=>{micKind=null;if(PEND&&PEND.speech&&!PEND.tap)PEND.finish({type:'timeout'})})}
     paused=false;recFails=0;$('over').classList.add('hide');if(PEND){PEND.arm();if(PEND.speech&&micKind==='native')startRec()}},
-  home(){RUN++;running=false;try{speechSynthesis.cancel()}catch(e){}if(PEND)PEND.finish({type:'abort'});stopMic();saveReport();sess=null;$('over').classList.add('hide');renderHome()},
+  home(){RUN++;running=false;hush();if(PEND)PEND.finish({type:'abort'});stopMic();saveReport();sess=null;$('over').classList.add('hide');renderHome()},
   micRetry(){recFails=0;micCheck()},
   noMic(){micKind=null;stopMic();countdown()},
   genV:genVoices,
@@ -790,7 +796,7 @@ const A={
   vrec(el){toggleRec(el)},
   vundo(el){undoRec(el)},
   tryV(){say('hello','w:turtle')},
-  report(){RUN++;running=false;stopMic();sess=null;renderReport()},
+  report(){RUN++;running=false;hush();stopMic();sess=null;renderReport()},
   list:renderList,
   kind(el){S.kind=el.dataset.k;save();renderHome()},
   size(el){S.n=+el.dataset.k;save();renderHome()},

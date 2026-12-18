@@ -320,7 +320,8 @@ const INT=[1,1,2,4,7,14];
 const $=id=>document.getElementById(id);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let P=LS.get('kg_prog',{});
-let S=Object.assign({cats:Object.keys(CATS),n:8,kind:'smart',name:'روفان',units:[1,2,3,4],qn:20},LS.get('kg_set2',{}));
+let S=Object.assign({cats:Object.keys(CATS),n:20,kind:'smart',name:'روفان',units:[1,2,3,4],qn:0},LS.get('kg_set2',{}));
+if((S.dv||0)<2){S.n=20;S.qn=0;S.dv=2}
 let stars=LS.get('kg_stars',0);
 let last=LS.get('kg_last',null);
 const ensureCats=()=>{for(const k of Object.keys(CATS))if(!(S.seenCats||[]).includes(k)){if(!S.cats.includes(k))S.cats.push(k)}S.seenCats=Object.keys(CATS)};

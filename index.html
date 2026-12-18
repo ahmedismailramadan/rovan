@@ -61,13 +61,15 @@ header p{margin:4px 0 0}
 <div class="box"><h2>عدد الكلمات</h2><div class="seg" id="sizes"></div></div>
 <div class="box"><h2>المجموعات</h2><div class="chips" id="cats"></div></div>
 <div class="box"><h2>🎙️ صوت طبيعي (ElevenLabs)</h2><p id="elState" style="margin:0 0 10px"></p>
+<button data-a="dlV" id="elDl" class="hide" style="width:100%;background:var(--ok);color:#fff;margin-bottom:8px">⬇️ نزّل ملف الأصوات (عشان يترفع على الموقع)</button>
+<details id="elSet"><summary style="cursor:pointer;color:var(--mute);margin-bottom:8px">تجهيز صوت جديد</summary>
 <div style="display:grid;gap:8px">
 <input class="name" id="elKey" type="password" autocomplete="off" placeholder="API key">
 <input class="name en" id="elVoice" autocomplete="off" placeholder="Voice ID">
 <select class="name" id="elModel"><option value="eleven_multilingual_v2">Multilingual v2 (ثابت)</option><option value="eleven_v3">Eleven v3 (أكثر تعبير)</option></select>
 <button data-a="genV" style="background:var(--ink);color:var(--bg)">جهّز الأصوات</button><button data-a="tryV" id="elTry" class="hide">🔊 اسمع الصوت</button></div>
 <p class="note" id="elMsg" style="text-align:start"></p>
-<p class="note" style="text-align:start">بيتعمل مرة واحدة على موبايل ماما، من رابط GitHub. المفتاح ما بيتحفظش، بيتستخدم بس عشان يعمل حوالي 160 مقطع صغير (الجمل العربي والكلمات والحروف) ويخزنهم على الموبايل. لو غيرت اسم البطلة لازم تجهّز الأصوات تاني.</p></div>
+<p class="note" style="text-align:start">بيتعمل مرة واحدة من رابط GitHub على أي جهاز. المفتاح ما بيتحفظش. بعد ما الأصوات تجهز، نزّل ملف الأصوات وابعته لـClaude يرفعه على الموقع، فتشتغل على كل الموبايلات من غير مفتاح.</p></details></div>
 <div class="box"><h2>اسم البطلة</h2><input class="name" id="nameI" autocomplete="off"></div>
 <div class="box"><h2>بتختبرها في إيه؟ (لماما)</h2>
 <ol class="how">
@@ -265,7 +267,7 @@ function playBlob(b){return new Promise(res=>{let done=false;const u=URL.createO
   player.onended=fin;player.onerror=fin;player.src=u;player.play().catch(fin)})}
 async function say(...parts){
   speaking=true;const c=$('cap');if(c)c.innerHTML=parts.map(p=>{const t=textOf(p);return isAr(t)?t:`<bdi class="en" style="color:var(--coral)">${t}</bdi>`}).join(' ');
-  try{for(const p of parts){const b=AUD[p];if(b)await playBlob(b);else await sayOne(textOf(p))}}finally{speaking=false;muteUntil=Date.now()+900}
+  try{for(const p of parts){const b=await siteClip(p)||AUD[p];if(b)await playBlob(b);else await sayOne(textOf(p))}}finally{speaking=false;muteUntil=Date.now()+900}
 }
 /* saved natural voices (ElevenLabs), kept on this phone */
 const IDB={db:null,
@@ -273,9 +275,29 @@ const IDB={db:null,
   put(k,v){return new Promise(res=>{try{const t=this.db.transaction('c','readwrite');t.objectStore('c').put(v,k);t.oncomplete=res;t.onerror=res}catch(e){res()}})},
   all(){return new Promise(res=>{const o={};try{const r=this.db.transaction('c').objectStore('c').openCursor();r.onsuccess=()=>{const c=r.result;if(c){o[c.key]=c.value;c.continue()}else res(o)};r.onerror=()=>res(o)}catch(e){res(o)}})},
   clear(){return new Promise(res=>{try{const t=this.db.transaction('c','readwrite');t.objectStore('c').clear();t.oncomplete=res;t.onerror=res}catch(e){res()}})}};
+/* voices published on the website (audio/ folder), shared by every phone */
+const fname=k=>k.replace(':','_').replace(/ /g,'-')+'.mp3';
+let SITE=null;const SB={};
+function siteClip(k){if(!SITE||!SITE.files.includes(k))return Promise.resolve(null);
+  return SB[k]||(SB[k]=fetch('audio/'+fname(k)+'?v='+SITE.v).then(r=>r.ok?r.blob():null).catch(()=>null).then(b=>{if(!b)delete SB[k];return b}))}
+fetch('audio/manifest.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!Array.isArray(j.files))return;SITE=j;
+  if(!$('home').classList.contains('hide'))renderVoice();
+  let i=0;const ks=j.files.slice();const w=async()=>{while(i<ks.length)await siteClip(ks[i++])};w();w();w()}).catch(()=>{});
+async function dlVoices(){
+  const msg=$('elMsg');const ks=clipList().filter(k=>AUD[k]);if(!ks.length)return;
+  msg.textContent='بجهّز الملف…';
+  try{
+    if(!window.JSZip)await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
+    const z=new JSZip(),f=z.folder('audio');for(const k of ks)f.file(fname(k),AUD[k]);
+    f.file('manifest.json',JSON.stringify({v:Date.now(),name:nm(),voice:AUD.__meta&&AUD.__meta.voice,model:AUD.__meta&&AUD.__meta.model,files:ks},null,1));
+    const b=await z.generateAsync({type:'blob'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='rovan-voices.zip';document.body.appendChild(a);a.click();a.remove();
+    msg.textContent='✅ نزل ملف rovan-voices.zip — ابعته لـClaude في المحادثة وهو يرفعه على الموقع.';
+  }catch(e){msg.textContent='❌ ما قدرتش أعمل الملف هنا. افتح اللعبة من رابط GitHub على الكمبيوتر وجرب تاني.'}
+}
 IDB.open().then(()=>IDB.all()).then(o=>{AUD=o;if(!$('home').classList.contains('hide'))renderVoice()}).catch(()=>{});
 const clipList=()=>[...Object.keys(PH),...W.map(x=>'w:'+x[0]),...[...new Set(W.map(x=>'l:'+x[0][0]))]];
 const voiceReady=()=>!!AUD.__meta&&AUD.__meta.name===nm()&&clipList().every(k=>AUD[k]);
+const siteReady=()=>!!SITE&&SITE.name===nm()&&clipList().every(k=>SITE.files.includes(k));
 let genBusy=false;
 async function genVoices(){
   if(genBusy)return;const key=$('elKey').value.trim(),vid=$('elVoice').value.trim(),model=$('elModel').value;
@@ -298,7 +320,7 @@ async function genVoices(){
     await Promise.all([worker(),worker()]);
     if(fail)throw fail;
     AUD.__meta={name:nm(),voice:vid,model};await IDB.put('__meta',AUD.__meta);
-    $('elKey').value='';msg.textContent='✅ الأصوات جاهزة! المفتاح اتمسح من الصفحة.';renderVoice();say('hello');
+    $('elKey').value='';msg.textContent='✅ الأصوات جاهزة! المفتاح اتمسح من الصفحة. دوس «نزّل ملف الأصوات» تحت عشان تشتغل على كل الموبايلات.';renderVoice();say('hello');
   }catch(e){
     const m=String(e&&e.message||e);
     msg.textContent=/401/.test(m)?'❌ المفتاح غلط أو مالوش صلاحية Text to Speech':/40[04]/.test(m)&&/voice/i.test(m)?'❌ الـVoice ID غلط':/Failed to fetch|NetworkError|Load failed/i.test(m)?'❌ مش قادر أوصل لـElevenLabs من هنا. افتح اللعبة من رابط GitHub واعمل الخطوة دي تاني.':'❌ حصلت مشكلة: '+m+` (اتعمل ${n} من ${items.length}، دوس تاني يكمّل)`;
@@ -306,8 +328,9 @@ async function genVoices(){
 }
 function renderVoice(){const s=$('elState');if(!s)return;
   const ready=voiceReady(),have=clipList().filter(k=>AUD[k]).length;
-  s.textContent=ready?`✅ الصوت الطبيعي شغال (${have} مقطع متسجل على الموبايل ده)`:have?`في أصوات ناقصة (${have}/${clipList().length}) — دوس «جهّز الأصوات» يكمّل`:'الصوت دلوقتي آلي. جهّز صوت طبيعي من ElevenLabs:';
-  $('elVoice').value=S.voice||'';$('elModel').value=S.model||'eleven_multilingual_v2';$('elTry').classList.toggle('hide',!have)}
+  const site=siteReady();$('elDl').classList.toggle('hide',!ready);$('elSet').open=!site&&!ready;
+  s.textContent=site?'✅ الصوت الطبيعي شغال من الموقع على أي موبايل، ومحدش محتاج يحط مفتاح.':ready?`✅ الصوت الطبيعي جاهز على الجهاز ده بس (${have} مقطع). نزّل ملف الأصوات وابعته لـClaude عشان يشتغل على كل الموبايلات.`:have?`في أصوات ناقصة (${have}/${clipList().length}) — دوس «جهّز الأصوات» يكمّل`:'الصوت دلوقتي آلي. جهّز صوت طبيعي من ElevenLabs:';
+  $('elVoice').value=S.voice||'';$('elModel').value=S.model||'eleven_multilingual_v2';$('elTry').classList.toggle('hide',!have&&!site)}
 let ac=null;
 function chime(good){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const notes=good?[523,659,784]:[330,262];notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='triangle';g.gain.setValueAtTime(.16,ac.currentTime+i*.12);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+i*.12+.3);o.connect(g).connect(ac.destination);o.start(ac.currentTime+i*.12);o.stop(ac.currentTime+i*.12+.32)})}catch(e){}}
 
@@ -608,6 +631,7 @@ const A={
   micRetry(){micCheck()},
   noMic(){micKind=null;stopMic();countdown()},
   genV:genVoices,
+  dlV:dlVoices,
   tryV(){say('hello','w:turtle')},
   report(){RUN++;running=false;stopMic();sess=null;renderReport()},
   list:renderList,

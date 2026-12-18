@@ -281,7 +281,7 @@ function playBlob(b){return new Promise(res=>{let done=false;const u=URL.createO
   player.onended=fin;player.onerror=fin;player.src=u;player.play().catch(fin)})}
 async function say(...parts){
   speaking=true;const c=$('cap');if(c)c.innerHTML=parts.map(p=>{const t=textOf(p);return isAr(t)?t:`<bdi class="en" style="color:var(--coral)">${t}</bdi>`}).join(' ');
-  try{for(const p of parts){const b=AUD[p]||await siteClip(p);if(b)await playBlob(b);else await sayOne(textOf(p))}}finally{speaking=false;muteUntil=Date.now()+900}
+  try{for(const p of parts){const b=((AUD.__rec||[]).includes(p)&&AUD[p])||await siteClip(p)||AUD[p];if(b)await playBlob(b);else await sayOne(textOf(p))}}finally{speaking=false;muteUntil=Date.now()+900}
 }
 /* saved natural voices (ElevenLabs), kept on this phone */
 const IDB={db:null,

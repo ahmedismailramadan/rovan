@@ -123,7 +123,7 @@ header p{margin:4px 0 0}
 <div id="play" class="hide">
 <div class="top"><button data-a="home">✖ ماما</button><div class="bar"><i id="barI" style="width:0"></i></div><b id="starN">⭐ 0</b></div>
 <div id="stage"></div>
-<div class="over hide" id="over"><button data-a="resume">👋 دوسي هنا<br>عشان نكمل</button></div>
+<div class="over hide" id="over"><div style="display:grid;gap:14px;justify-items:center;max-width:380px"><p id="overMsg" style="color:#fff;font-size:18px;margin:0;text-align:center"></p><button data-a="resume">👋 دوسي هنا<br>عشان نكمل</button></div></div>
 </div>
 
 <style>
@@ -184,15 +184,94 @@ header p{margin:4px 0 0}
 {
 const CATS={colors:'ألوان 🎨',body:'جسمي ✋',animals:'حيوانات 🐾',things:'حاجات 🎒',home:'البيت والعيلة 🏠',food:'أكل 🍌',numbers:'أرقام 🔢',actions:'أفعال 🏃',nature:'طبيعة 🌳'};
 const W=[
-['orange','colors',['🟠','🍊']],['red','colors',['🔴','🍎','❤️']],['purple','colors',['🟣','🍇','💜']],['blue','colors',['🔵','💙','🫐']],['pink','colors',['🩷','🌸','🎀']],['green','colors',['🟢','🥦','💚']],['gold','colors',['🥇','👑','🪙']],
-['eye','body',['👁️','👀']],['nose','body',['👃']],['ear','body',['👂']],['hand','body',['✋','🖐️','👋']],['finger','body',['☝️','👆','👉']],['feet','body',['🦶','👣']],['shoulder','body',['🤷','🤷‍♀️']],
-['turtle','animals',['🐢']],['caterpillar','animals',['🐛']],['mouse','animals',['🐭','🐁']],['elephant','animals',['🐘']],['dog','animals',['🐶','🐕']],['cat','animals',['🐱','🐈']],['birds','animals',['🐦🐦🐦','🕊️🐦']],['bird','animals',['🐦','🐤','🦜']],['octopus','animals',['🐙']],['kangaroo','animals',['🦘']],['bear','animals',['🐻','🧸','🐻‍❄️']],['shark','animals',['🦈']],['rabbit','animals',['🐰','🐇']],['butterfly','animals',['🦋']],['fish','animals',['🐟','🐠','🐡']],['bat','animals',['🦇']],['lizard','animals',['🦎']],['bee','animals',['🐝']],['frog','animals',['🐸']],['tail','animals',['🐿️','🦊','🐒']],['wings','animals',['🪽','🦋','🦅']],['spots','animals',['🐞','🐆']],['stripes','animals',['🦓','🐯']],
-['journal','things',['📓','📔','📒']],['backpack','things',['🎒']],['jacket','things',['🧥']],['pencil','things',['✏️']],['markers','things',['🖍️','🖊️']],['puppet','things',['🧦','🎭']],['computer','things',['💻','🖥️']],['game','things',['🎲','🎮','🧩']],['picture','things',['🖼️','📷']],['book','things',['📕','📚']],['tape','things',['🩹','📼']],['shoes','things',['👟','👞','👠']],['hat','things',['🎩','🧢','👒']],['soap','things',['🧼']],['box','things',['📦','🎁']],['doll','things',['🪆','🎎']],['chair','things',['🪑']],['car','things',['🚗','🚙','🚕']],
-['banana','food',['🍌']],['cookie','food',['🍪']],['lime','food',['🍋‍🟩','🍋']],
-['four','numbers',['4️⃣','🍎🍎🍎🍎']],['five','numbers',['5️⃣','🖐️','⭐⭐⭐⭐⭐']],
-['house','home',['🏠','🏡']],['mom','home',['👩','🤱']],['grandma','home',['👵']],['grandpa','home',['👴']],['boy','home',['👦']],['girl','home',['👧']],['bathroom','home',['🛁','🚿','🚽']],['living room','home',['🛋️','📺']],['kitchen','home',['🍳','🍽️','🧑‍🍳']],['bedroom','home',['🛏️']],['floor','home',['🧹','🟫']],
-['go','actions',['🚦','🏃']],['play','actions',['⚽','🤹','🪀']],['swim','actions',['🏊','🏊‍♀️']],['count','actions',['🔢','1️⃣2️⃣3️⃣']],['work','actions',['👷','💼','👩‍💻']],['read','actions',['👧📖','🤓📖']],['read a book','actions',['📖','👦📚']],['kick','actions',['⚽🦵','🦵']],['sing','actions',['🎤','🎶','👩‍🎤']],['fly a kite','actions',['🪁']],['hide','actions',['🙈','🫣']],
-['grass','nature',['🌱','🌿']],['flower','nature',['🌸','🌼','🌷']],['tree','nature',['🌳','🌲']],['rock','nature',['🪨']],['log','nature',['🪵']],['leaf','nature',['🍃','🍁','🍂']]
+['orange','colors',['🟠','🍊','🥕','🏀']],
+['red','colors',['🔴','🍎','❤️','🍓','🚒']],
+['purple','colors',['🟣','🍇','💜','🍆']],
+['blue','colors',['🔵','💙','🫐','🐳','👖']],
+['pink','colors',['🩷','🌸','🎀','🐷','🦩']],
+['green','colors',['🟢','🥦','💚','🐸','🍀']],
+['gold','colors',['🥇','👑','🪙','🏆']],
+['eye','body',['👁️','👀','🧐']],
+['nose','body',['👃','👃🏽','🤧']],
+['ear','body',['👂','👂🏽','🦻']],
+['hand','body',['✋','🖐️','👋','🤚🏽']],
+['finger','body',['☝️','👆','👉','👇']],
+['feet','body',['🦶','👣','🦶🏽']],
+['shoulder','body',['🤷','🤷‍♀️','🤷‍♂️']],
+['turtle','animals',['🐢','🐢🌊']],
+['caterpillar','animals',['🐛','🐛🍃']],
+['mouse','animals',['🐭','🐁','🐭🧀']],
+['elephant','animals',['🐘','🐘🌳']],
+['dog','animals',['🐶','🐕','🦮','🐩']],
+['cat','animals',['🐱','🐈','🐈‍⬛']],
+['birds','animals',['🐦🐦🐦','🕊️🐦','🐤🐦🦜']],
+['bird','animals',['🐦','🐤','🦜','🕊️']],
+['octopus','animals',['🐙','🐙🌊']],
+['kangaroo','animals',['🦘','🦘🌄']],
+['bear','animals',['🐻','🧸','🐻‍❄️']],
+['shark','animals',['🦈','🦈🌊']],
+['rabbit','animals',['🐰','🐇','🐰🥕']],
+['butterfly','animals',['🦋','🦋🌸']],
+['fish','animals',['🐟','🐠','🐡']],
+['bat','animals',['🦇','🦇🌙']],
+['lizard','animals',['🦎','🦎🌵']],
+['bee','animals',['🐝','🐝🌻','🍯🐝']],
+['frog','animals',['🐸','🐸🪷']],
+['tail','animals',['🐿️','🦊','🐒','🐕']],
+['wings','animals',['🪽','🦋','🦅','🕊️']],
+['spots','animals',['🐞','🐆','🐄']],
+['stripes','animals',['🦓','🐯','🐝']],
+['journal','things',['📓','📔','📒','📝']],
+['backpack','things',['🎒','🎒📚']],
+['jacket','things',['🧥','🧥❄️']],
+['pencil','things',['✏️','✏️📝']],
+['markers','things',['🖍️','🖊️','🖌️']],
+['puppet','things',['🧦','🎭']],
+['computer','things',['💻','🖥️','⌨️🖱️']],
+['game','things',['🎲','🎮','🧩','♟️']],
+['picture','things',['🖼️','📷','🌄🖼️']],
+['book','things',['📕','📚','📗','📘']],
+['tape','things',['🩹','📼']],
+['shoes','things',['👟','👞','👠','🥿']],
+['hat','things',['🎩','🧢','👒','🤠']],
+['soap','things',['🧼','🧼🫧']],
+['box','things',['📦','🎁','🗃️']],
+['doll','things',['🪆','🎎','👸']],
+['chair','things',['🪑','🪑🪑']],
+['car','things',['🚗','🚙','🚕','🚓']],
+['banana','food',['🍌','🍌🐒']],
+['cookie','food',['🍪','🍪🥛']],
+['lime','food',['🍋‍🟩','🍋']],
+['four','numbers',['4️⃣','🍎🍎🍎🍎','⭐⭐⭐⭐']],
+['five','numbers',['5️⃣','🖐️','⭐⭐⭐⭐⭐']],
+['house','home',['🏠','🏡','🏘️']],
+['mom','home',['👩','🤱','👩‍👧']],
+['grandma','home',['👵','👵🏽']],
+['grandpa','home',['👴','👴🏽']],
+['boy','home',['👦','👦🏽','🧒']],
+['girl','home',['👧','👧🏽']],
+['bathroom','home',['🛁','🚿','🚽','🪥']],
+['living room','home',['🛋️','📺','🛋️📺']],
+['kitchen','home',['🍳','🍽️','🧑‍🍳','🥘']],
+['bedroom','home',['🛏️','🛏️🧸','😴🛏️']],
+['floor','home',['🧹','🟫']],
+['go','actions',['🚦','🏃','🟢']],
+['play','actions',['⚽','🤹','🪀','🛝']],
+['swim','actions',['🏊','🏊‍♀️','🤽']],
+['count','actions',['🔢','1️⃣2️⃣3️⃣','🧮']],
+['work','actions',['👷','💼','👩‍💻','👨‍🔧']],
+['read','actions',['👧📖','🤓📖','📖👀']],
+['read a book','actions',['📖','👦📚','📚']],
+['kick','actions',['⚽🦵','🦵','🦶⚽']],
+['sing','actions',['🎤','🎶','👩‍🎤','🧑‍🎤']],
+['fly a kite','actions',['🪁','🪁☁️','🧒🪁']],
+['hide','actions',['🙈','🫣','🙈🌳']],
+['grass','nature',['🌱','🌿','🌾']],
+['flower','nature',['🌸','🌼','🌷','🌻']],
+['tree','nature',['🌳','🌲','🌴']],
+['rock','nature',['🪨','🪨🪨']],
+['log','nature',['🪵','🪵🔥']],
+['leaf','nature',['🍃','🍁','🍂','🌿']]
 ];
 const INT=[1,1,2,4,7,14];
 const $=id=>document.getElementById(id);
@@ -383,27 +462,38 @@ function chime(good){try{ac=ac||new (window.AudioContext||window.webkitAudioCont
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let dict=null,micKind=null,rec=null,recOn=false,paused=false,running=false;
 const live=(t,cls='')=>{const l=$('live');if(l){l.className='live '+cls;l.textContent=t}};
+let recErr='',recFails=0,recT0=0,recGot=false,recWait=null;
+const REC_ERR={'not-allowed':'Chrome مش واخد إذن الميكروفون. دوسي على القفل جنب الرابط فوق ← Permissions ← Microphone ← Allow.','service-not-allowed':'خدمة التعرف على الكلام مقفولة. اتأكدي إن تطبيق Google شغال ومتحدّث.','audio-capture':'الميكروفون مشغول ببرنامج أو صفحة تانية. اقفلي أي تطبيق بيسجل، أو اقفلي Chrome وافتحيه تاني.','network':'التعرف على الكلام محتاج إنترنت. اتأكدي إن النت شغال.','no-speech':'الميكروفون اشتغل بس ما سمعش صوت. قربي الموبايل واتكلمي بصوت أعلى.','language-not-supported':'لغة الإنجليزي مش متسطبة في خدمة الكلام على الموبايل.'};
 function startRec(){
-  if(micKind!=='native'||recOn)return;
-  try{rec=new SR();rec.lang='en-US';rec.interimResults=true;rec.maxAlternatives=5;rec.continuous=false;
-    rec.onresult=e=>{const r=e.results[e.results.length-1];const alts=[...r].map(a=>a.transcript);if(!speaking)live('👂 '+alts[0]);if(r.isFinal)feed(alts)};
-    rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture'){micKind=null;if(PEND&&PEND.speech&&!PEND.tap)PEND.finish({type:'timeout'})}};
-    rec.onend=()=>{recOn=false;if(PEND&&PEND.speech&&!PEND.done&&micKind==='native')setTimeout(()=>{if(PEND&&PEND.speech&&!PEND.done)startRec()},200)};
-    rec.start();recOn=true}catch(e){recOn=false}
+  if(micKind!=='native'||recOn||recWait)return;
+  try{
+    if(!rec){rec=new SR();rec.lang='en-US';rec.interimResults=true;rec.maxAlternatives=5;rec.continuous=false;
+      rec.onresult=e=>{recGot=true;recFails=0;const r=e.results[e.results.length-1];const alts=[...r].map(a=>a.transcript);if(!speaking)live('👂 '+alts[0]);if(r.isFinal)feed(alts)};
+      rec.onerror=e=>{recErr=e.error||'';if(recErr==='not-allowed'||recErr==='service-not-allowed'){recFails=99}};
+      rec.onend=()=>{recOn=false;
+        const quick=!recGot&&Date.now()-recT0<1500&&recErr!=='no-speech'&&recErr!=='aborted';
+        if(quick)recFails++;
+        const p=PEND;if(!p||!p.speech||p.done||micKind!=='native')return;
+        if(recFails>=4){const why=REC_ERR[recErr]||recErr||'سبب مش معروف';if(running){pauseGame('الميكروفون وقف: '+why);return}live('❌ الميكروفون مش راضي يشتغل: '+why,'bad');p.finish({type:'micfail',err:recErr});return}
+        recWait=setTimeout(()=>{recWait=null;if(PEND&&PEND.speech&&!PEND.done)startRec()},quick?800:250)};
+    }
+    recErr='';recGot=false;recT0=Date.now();rec.start();recOn=true;
+  }catch(e){recOn=false}
 }
+function releaseMic(){if(recStream){try{recStream.getTracks().forEach(t=>t.stop())}catch(e){}recStream=null}}
 let PEND=null;
 function waitInput({ms=0,speech=false,tap=false,draw=false}){
   return new Promise(res=>{
     const p={speech:speech&&!!micKind,tap,draw,buf:[],done:false,t:null,ms};
     p.arm=()=>{clearTimeout(p.t);if(p.ms&&!p.drew)p.t=setTimeout(()=>p.finish({type:'timeout'}),p.ms)};
-    p.finish=v=>{if(p.done)return;p.done=true;clearTimeout(p.t);clearTimeout(p.bt);clearTimeout(p.dt);if(PEND===p)PEND=null;if(micKind==='native'&&recOn)try{rec.abort()}catch(e){}res(v)};
+    p.finish=v=>{if(p.done)return;p.done=true;clearTimeout(p.t);clearTimeout(p.bt);clearTimeout(p.dt);if(PEND===p)PEND=null;if(micKind==='native'&&recOn)try{rec.stop()}catch(e){}clearTimeout(recWait);recWait=null;res(v)};
     PEND=p;if(!paused)p.arm();
     if(p.speech){live('👂 بسمعك…');if(micKind==='native')startRec()}
   });
 }
 function feed(alts){const p=PEND;if(!p||!p.speech||p.done||paused)return;if(speaking||Date.now()<muteUntil)return;
   p.buf.push(...alts.filter(Boolean));clearTimeout(p.bt);p.bt=setTimeout(()=>p.finish({type:'speech',texts:p.buf}),micKind==='native'?30:700)}
-function pauseGame(){if(!running)return;paused=true;if(PEND)clearTimeout(PEND.t);$('over').classList.remove('hide')}
+function pauseGame(msg=''){if(!running)return;paused=true;$('overMsg').textContent=msg;if(PEND)clearTimeout(PEND.t);$('over').classList.remove('hide')}
 Promise.resolve(window.claude?.use?.('dictation')).then(d=>{
   if(!d)return;dict=d;renderMicNote();
   d.onPartial(({text})=>{if(text&&!speaking&&PEND&&PEND.speech)live('👂 '+text)});
@@ -463,10 +553,12 @@ function writeOK(letter){
 }
 
 /* ---------- views ---------- */
-const stage=()=>$('stage');
+const stage=()=>{clearInterval(slideT);return $('stage')};
 const tail='<p class="cap" id="cap"></p><p class="live" id="live"></p>';
 function vPic(p){stage().innerHTML=picHTML(p)+tail}
-function vLearn(w,ps){stage().innerHTML=`<div class="gal">${ps.map(x=>picHTML(x)).join('')}</div><div class="big en"><em>${w[0]}</em>${w.slice(1)}</div>`+tail}
+let slideT=null;
+function slides(ps,start=0){clearInterval(slideT);if(ps.length<2)return;let i=start;slideT=setInterval(()=>{const box=$('slide');if(!box){clearInterval(slideT);return}i=(i+1)%ps.length;box.outerHTML=picHTML(ps[i],'','id="slide"')},1800)}
+function vLearn(w,ps){stage().innerHTML=picHTML(ps[0],'','id="slide"')+`<div class="big en"><em>${w[0]}</em>${w.slice(1)}</div>`+tail;slides(ps)}
 function vChoose(opts){stage().innerHTML=`<div class="choose">${opts.map(w=>picHTML(pics(w)[0],'','data-tap="'+w+'"')).join('')}</div>`+tail}
 function mark(v,cls){stage().querySelectorAll('[data-tap]').forEach(e=>{if(e.dataset.tap===v)e.classList.add(cls)})}
 function vLetter(w,p,lets){stage().innerHTML=picHTML(p,'sm')+`<div class="big en"><span class="blank">&nbsp;</span>${w.slice(1)}</div><div class="letters">${lets.map(l=>`<button class="en" data-tap="${l}">${l.toUpperCase()} ${l}</button>`).join('')}</div>`+tail}
@@ -488,7 +580,8 @@ async function runCard(c,ck){
   if(micKind){
     let ok=false,tries=0;
     while(tries<2&&!ok){
-      const x=await W_({speech:true,ms:10000});
+      const sw=ps.length>1?setTimeout(()=>{const el=$('stage').querySelector('.pic');if(el){c.pi++;el.outerHTML=picHTML(pic())}},5000):null;
+      const x=await W_({speech:true,ms:10000});clearTimeout(sw);
       if(said(x)){ok=true;break}
       tries++;heardIt(x);
       if(tries<2){if(x.type==='speech'){c.pi++;vPic(pic());await S_('close')}else await S_('louder')}
@@ -603,7 +696,7 @@ async function runSession(){
 }
 function stopMic(){try{if(micKind==='dict'&&dict&&dict.active())dict.stop().catch(()=>{})}catch(e){}try{rec&&rec.abort()}catch(e){}}
 async function micCheck(){
-  try{rec&&rec.abort()}catch(e){}
+  releaseMic();recFails=0;recErr='';
   if(!micKind){
     stage().innerHTML=`<div class="cheer">⚠️</div><p class="cap">الميكروفون مش شغال هنا، فاللعبة مش هتقدر تسمع روفان وتصحح نطقها.</p>
     <p class="live" style="text-align:start">جوه تطبيق Claude أو رابط Claude الميكروفون مش متاح. افتحي اللعبة من رابط GitHub في Chrome على الأندرويد، ولما يطلب إذن الميكروفون اختاري «سماح».</p>
@@ -611,7 +704,8 @@ async function micCheck(){
   stage().innerHTML=`<div class="cheer">🎤</div><h2 class="big" style="font-size:30px">اختبار الميكروفون</h2><p class="cap">ماما، قولي بصوت عالي: <bdi class="en" style="color:var(--coral)">hello</bdi></p><p class="live" id="live"></p>`;
   const x=await waitInput({speech:true,ms:10000});
   if(x.type==='speech'){live('✅ سمعتك: '+x.texts[0]);await new Promise(r=>setTimeout(r,1500));countdown();return}
-  stage().innerHTML=`<div class="cheer">🙉</div><p class="cap">ما سمعتش حاجة.</p><p class="live" style="text-align:start">اتأكدي إنك اديتي إذن الميكروفون لـChrome، وإن الصوت مش مكتوم، وقربي الموبايل منك.</p>
+  const why=REC_ERR[recErr]||(recErr?'كود الخطأ: '+recErr:'اتأكدي إنك اديتي إذن الميكروفون لـChrome، وإن مفيش تطبيق تاني بيستخدم الميكروفون، وقربي الموبايل منك.');
+  stage().innerHTML=`<div class="cheer">🙉</div><p class="cap">ما سمعتش حاجة.</p><p class="live" style="text-align:start">${why}</p>
   <button class="go" data-a="micRetry">🔁 جربي تاني</button><button data-a="noMic" style="width:100%">كمّلي من غير ميكروفون</button>`;
 }
 function countdown(){
@@ -620,7 +714,7 @@ function countdown(){
 }
 
 /* ---------- home / report / list ---------- */
-function show(id){['home','play','report','list','voices'].forEach(s=>$(s).classList.toggle('hide',s!==id));scrollTo(0,0)}
+function show(id){if(id!=='voices')releaseMic();['home','play','report','list','voices'].forEach(s=>$(s).classList.toggle('hide',s!==id));scrollTo(0,0)}
 function renderMicNote(){const n=$('micNote');if(!n)return;
   n.textContent=dict||SR?'🎤 أول ما تدوسي ابدأ هيطلب إذن الميكروفون ويعمل اختبار سريع، وبعدين ادّي الموبايل لروفان.':'⚠️ الميكروفون مش متاح في المتصفح ده، فاللعبة مش هتقدر تسمع نطقها. هتعلّمها النطق وتختبر الفهم وأول حرف والكتابة بس. للنطق افتحيها في Chrome.'}
 function renderHome(){
@@ -666,14 +760,13 @@ const A={
     paused=false;$('over').classList.add('hide');show('play');bar();
     stage().innerHTML='<div class="cheer">🎤</div><p class="cap">بجهّز الميكروفون… لو ظهر سؤال عن الإذن، وافقي عليه</p>';
     if(dict){micKind='dict';dict.start({language:'en'}).then(micCheck,()=>{micKind=null;micCheck()});return}
-    if(SR){let settled=false;const done=ok=>{if(settled)return;settled=true;micKind=ok?'native':null;try{t.abort()}catch(e){}setTimeout(micCheck,300)};
-      let t;try{t=new SR();t.lang='en-US';t.onstart=()=>done(true);t.onaudiostart=()=>done(true);t.onerror=e=>done(false);t.start();setTimeout(()=>done(false),15000)}catch(e){done(false)}return}
+    if(SR){micKind='native';recFails=0;micCheck();return}
     micKind=null;micCheck();
   },
   resume(){if(micKind==='dict'&&dict){dict.start({language:'en'}).catch(()=>{micKind=null;if(PEND&&PEND.speech&&!PEND.tap)PEND.finish({type:'timeout'})})}
-    paused=false;$('over').classList.add('hide');if(PEND)PEND.arm()},
+    paused=false;recFails=0;$('over').classList.add('hide');if(PEND){PEND.arm();if(PEND.speech&&micKind==='native')startRec()}},
   home(){RUN++;running=false;try{speechSynthesis.cancel()}catch(e){}if(PEND)PEND.finish({type:'abort'});stopMic();saveReport();sess=null;$('over').classList.add('hide');renderHome()},
-  micRetry(){micCheck()},
+  micRetry(){recFails=0;micCheck()},
   noMic(){micKind=null;stopMic();countdown()},
   genV:genVoices,
   dlV:dlVoices,

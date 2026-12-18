@@ -57,6 +57,8 @@ header p{margin:4px 0 0}
 <button class="go" data-a="start">▶ ابدأ الكلمات</button>
 <button class="go" data-a="start" data-k="exam" style="margin-top:12px;background:var(--ink);color:var(--bg);box-shadow:0 7px 0 #0b1430">📝 أسئلة الامتحان (شيت المدرسة)</button>
 <p class="note" id="micNote"></p>
+<div class="box" id="petBox" style="margin-top:14px"></div>
+<div class="box"><h2>📖 حكايات</h2><div class="seg" id="stories"></div></div>
 <div class="links"><button data-a="report" id="lastB" class="hide">📋 نتيجة آخر جولة</button><button data-a="list">📚 كل الكلمات</button></div>
 <div class="box"><h2>📝 أسئلة الامتحان</h2><p class="note" style="text-align:start;margin:0 0 10px">نفس أسئلة شيت المراجعة النهائية: اختيار الكلمة، Yes/No، العد، «أنا مين؟»، المختلف، الأشكال، وأول حرف. أي سؤال تغلط فيه بيرجع لها تاني.</p><div class="chips" id="units"></div><div class="seg" id="qns" style="margin-top:10px"></div></div>
 <div class="box"><h2>نوع جولة الكلمات</h2><div class="seg" id="kinds"></div><p class="note" id="kindNote" style="text-align:start"></p></div>
@@ -120,6 +122,12 @@ header p{margin:4px 0 0}
 .cheer{font-size:90px;animation:pop .5s}
 .over{position:fixed;inset:0;background:#000a;display:grid;place-items:center;z-index:9;padding:20px}
 .over button{background:var(--sun);color:#1d2b53;font-size:28px;font-weight:800;min-height:120px;border-radius:30px;width:min(100%,360px)}
+.mean{font-size:26px;font-weight:700;color:var(--ok);margin-top:-6px}
+.pet{display:flex;align-items:center;gap:14px}.pbar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:6px 0}.pbar i{display:block;height:100%;background:var(--sun)}
+.bubbles{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;width:100%}
+.bub{width:84px;height:84px;border-radius:50%;font-size:38px;font-weight:800;background:radial-gradient(circle at 30% 30%,#fff,#bfe6ff 60%,#7cc7f5);color:#1d2b53;border:3px solid #fff;box-shadow:0 4px 12px #0002;animation:float 2.4s ease-in-out infinite}
+.bub.pop{animation:popb .35s forwards}
+@keyframes float{50%{transform:translateY(-12px)}}@keyframes popb{to{transform:scale(1.6);opacity:0}}
 @keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
 </style>
 <div id="play" class="hide">
@@ -404,7 +412,7 @@ ex_done:'برافو يا NAME! خلصنا أسئلة الامتحان. روحي 
 pr1:'برافو عليكي يا NAME!',pr2:'شاطرة يا قلبي!',pr3:'الله! جدعة يا NAME!',pr4:'ممتاز يا بطلة!',pr5:'هايلة يا NAME!',pr6:'أيوه كده! برافو!'
 };
 const pr=()=>'pr'+(1+(Math.random()*6|0));
-const textOf=p=>p.startsWith('w:')||p.startsWith('e:')?p.slice(2):p.startsWith('l:')?p.slice(2).toUpperCase():PH[p]?PH[p].replace(/NAME/g,nm()):p;
+const textOf=p=>p.startsWith('m:')?`${p.slice(2)} يعني ${AR[p.slice(2)]||''}`:p.startsWith('snd:')?sndText(p.slice(4)):p.startsWith('s:')?p.slice(2):p.startsWith('w:')||p.startsWith('e:')?p.slice(2):p.startsWith('l:')?p.slice(2).toUpperCase():PH[p]?PH[p].replace(/NAME/g,nm()):p;
 let vEn=null,vAr=null,speaking=false,muteUntil=0,AUD={};
 const pickV=()=>{try{const v=speechSynthesis.getVoices();vEn=v.find(x=>/^en[-_]US/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null;vAr=v.find(x=>/^ar[-_]EG/i.test(x.lang))||v.find(x=>/^ar/i.test(x.lang))||null}catch(e){}};
 try{pickV();speechSynthesis.onvoiceschanged=pickV}catch(e){}
@@ -447,7 +455,7 @@ async function dlVoices(){
   }catch(e){msg.textContent='❌ ما قدرتش أعمل الملف هنا. افتح اللعبة من رابط GitHub على الكمبيوتر وجرب تاني.'}
 }
 IDB.open().then(()=>IDB.all()).then(o=>{AUD=o;if(!$('home').classList.contains('hide'))renderVoice()}).catch(()=>{});
-const clipList=()=>[...new Set([...Object.keys(PH),...W.map(x=>'w:'+x[0]),...W.map(x=>'l:'+x[0][0]),...examClips()])];
+const clipList=()=>[...new Set([...Object.keys(PH),...W.map(x=>'w:'+x[0]),...W.map(x=>'l:'+x[0][0]),...examClips(),...extraClips()])];
 const voiceReady=()=>!!AUD.__meta&&AUD.__meta.name===nm()&&clipList().every(k=>AUD[k]);
 const siteReady=()=>!!SITE&&SITE.name===nm()&&clipList().every(k=>SITE.files.includes(k));
 let genBusy=false;
@@ -634,12 +642,12 @@ const tail='<p class="cap" id="cap"></p><p class="live" id="live"></p>';
 function vPic(p){stage().innerHTML=picHTML(p)+tail}
 let slideT=null;
 function slides(ps,start=0){clearInterval(slideT);if(ps.length<2)return;let i=start;slideT=setInterval(()=>{const box=$('slide');if(!box){clearInterval(slideT);return}i=(i+1)%ps.length;box.outerHTML=picHTML(ps[i],'','id="slide"')},1800)}
-function vLearn(w,ps){stage().innerHTML=picHTML(ps[0],'','id="slide"')+`<div class="big en"><em>${w[0]}</em>${w.slice(1)}</div>`+tail;slides(ps)}
+function vLearn(w,ps){stage().innerHTML=picHTML(ps[0],'','id="slide"')+`<div class="big en"><em>${w[0]}</em>${w.slice(1)}</div><div class="mean">= ${AR[w]||''}</div>`+tail;slides(ps)}
 function vChoose(opts){stage().innerHTML=`<div class="choose">${opts.map(w=>picHTML(pics(w)[0],'','data-tap="'+w+'"')).join('')}</div>`+tail}
 function mark(v,cls){stage().querySelectorAll('[data-tap]').forEach(e=>{if(e.dataset.tap===v)e.classList.add(cls)})}
 function vLetter(w,p,lets){stage().innerHTML=picHTML(p,'sm')+`<div class="big en"><span class="blank">&nbsp;</span>${w.slice(1)}</div><div class="letters">${lets.map(l=>`<button class="en" data-tap="${l}">${l.toUpperCase()} ${l}</button>`).join('')}</div>`+tail}
 function vPad(w,p,ghost){stage().innerHTML=picHTML(p,'sm')+`<div class="big en" style="font-size:40px">${ghost?`<em>${w[0]}</em>`:'<span class="blank">&nbsp;</span>'}${w.slice(1)}</div><div class="pad" id="pad"><canvas id="bg"></canvas><canvas id="cv"></canvas></div>`+tail;makePad(ghost)}
-function bar(){if(!sess)return;$('barI').style.width=(sess.done/sess.total*100)+'%';$('starN').textContent='⭐ '+stars}
+function bar(){if(!sess)return;$('barI').style.width=(sess.done/sess.total*100)+'%';$('starN').textContent=PETS[petLv(stars)][1]+' '+stars+'⭐'}
 
 /* ---------- one word ---------- */
 function others(w,n){const cat=entry(w)[1];const same=shuffle(W.filter(x=>x[1]===cat&&x[0]!==w&&!x[0].includes(w)&&!w.includes(x[0])));const rest=shuffle(W.filter(x=>x[1]!==cat));return [...same,...rest].slice(0,n).map(x=>x[0])}
@@ -663,13 +671,13 @@ async function runCard(c,ck){
       tries++;heardIt(x);
       if(tries<2){if(x.type==='speech'){c.pi++;vPic(pic());await S_(near(x)?'close':'thinkAgain')}else await S_('louder')}
     }
-    if(ok){r.say=tries===0?1:2;chime(true);await S_(pr(),WW)}
+    if(ok){r.say=tries===0?1:2;chime(true);await S_(pr(),WW,'m:'+w)}
     else{
       /* teach, make her repeat, then check she can say it alone */
       vLearn(w,ps);
       let rep=false;
       for(let k=0;k<3&&!rep;k++){
-        await S_(...(k===0?['thisIs',WW,'sayAfter',WW]:['listenWell',WW,WW,'nowYou']));
+        await S_(...(k===0?['thisIs',WW,'m:'+w,'sayAfter',WW]:['listenWell',WW,WW,'nowYou']));
         const x=await W_({speech:true,ms:9000});
         if(said(x)){rep=true;chime(true)}else heardIt(x);
       }
@@ -681,7 +689,7 @@ async function runCard(c,ck){
     }
   }else{
     live('قوليها بصوت عالي 🗣️');await W_({ms:5000});
-    vLearn(w,ps);await S_('thisIs',WW,'sayAfter',WW);await W_({ms:2500});await S_(WW);await W_({ms:2000});
+    vLearn(w,ps);await S_('thisIs',WW,'m:'+w,'sayAfter',WW);await W_({ms:2500});await S_(WW);await W_({ms:2000});
     r.say=-1;
   }
   /* 2. understand it */
@@ -708,6 +716,7 @@ async function runCard(c,ck){
   mark(L,'okb');
   if(lok){r.let=lt===0?1:2;chime(true);await S_(pr(),WW,'startsWith',LL)}
   else{r.let=0;await S_(WW,'startsWith',LL,'sayIt',LL);await W_({speech:true,ms:4000})}
+  if(!lok||!(sess.snd||(sess.snd=[])).includes(L)){(sess.snd||(sess.snd=[])).push(L);const ex=startsWith(L,w,2);await S_('snd:'+L,WW,...ex.map(x=>'w:'+x))}
   /* 4. write it */
   vPad(w,pic(),null);
   await S_('write',LL,'inBox');
@@ -855,7 +864,7 @@ async function runExam(){
       if(ok){stars+=c.att?1:2;sess.done++}
       else if(c.att<1){c.att++;sess.q.splice(Math.min(4,sess.q.length),0,c)}
       else sess.done++;
-      save();saveExam();bar();
+      save();saveExam();bar();await petCheck(ck);
     }
     stage().innerHTML=`<div class="cheer">🎉📝🎉</div><h2 class="big" style="font-size:40px">برافو يا ${nm()}!</h2>`+tail+`<button class="go" data-a="report" style="margin-top:10px">👩 ماما: شوفي النتيجة</button>`;
     chime(true);await say('ex_done');
@@ -870,6 +879,136 @@ function renderExamReport(){
   <div class="sum"><div><b>${ok}/${rows.length}</b><span>صح من أول مرة</span></div><div><b>${missed.filter(r=>r.later).length}</b><span>صححتها في الإعادة</span></div><div><b>${missed.filter(r=>!r.later).length}</b><span>محتاجة مذاكرة</span></div></div>
   ${Object.keys(by).sort().map(u=>{const rs=by[u],k=rs.filter(r=>r.first).length;return `<div class="box" style="margin-top:10px"><h2 class="en" style="font-size:18px;text-align:left">${UNITS[u]} — ${k}/${rs.length}</h2>${rs.filter(r=>!r.first).map(r=>{const q=EX[r.id];return `<p style="margin:6px 0"><span class="en">${qLabel(q)}</span><br><small style="color:var(--mute)">الإجابة الصح: <b class="en">${q.t==='letter'?q.w[0].toUpperCase():q.sizes?q.a:q.a}</b> · ${r.later?'🟡 صححتها في الإعادة':'❌ لسه'}</small></p>`}).join('')||'<p style="margin:0;color:var(--ok)">كله صح من أول مرة ✅</p>'}</div>`}).join('')}`;
   show('report');
+}
+
+/* ---------- Arabic meanings ---------- */
+const AR={orange:'برتقاني',red:'أحمر',purple:'بنفسجي',blue:'أزرق',pink:'بمبي',green:'أخضر',gold:'دهبي',eye:'عين',nose:'مناخير',ear:'ودن',hand:'إيد',finger:'صباع',feet:'رجلين',shoulder:'كتف',turtle:'سلحفاة',caterpillar:'دودة',mouse:'فار',elephant:'فيل',dog:'كلب',cat:'قطة',birds:'عصافير',bird:'عصفورة',octopus:'أخطبوط',kangaroo:'كنجارو',bear:'دبدوب',shark:'سمكة قرش',rabbit:'أرنب',butterfly:'فراشة',fish:'سمكة',bat:'خفاش',lizard:'سحلية',bee:'نحلة',frog:'ضفدعة',tail:'ديل',wings:'جناحات',spots:'نُقط',stripes:'خطوط',journal:'كشكول',backpack:'شنطة',jacket:'جاكيت',pencil:'قلم رصاص',markers:'ألوان فلوماستر',puppet:'عروسة إيد',computer:'كمبيوتر',game:'لعبة',picture:'صورة',book:'كتاب',tape:'شريط لزق',shoes:'جزمة',hat:'طاقية',soap:'صابونة',box:'صندوق',doll:'عروسة',chair:'كرسي',car:'عربية',banana:'موزة',cookie:'بسكوتة',lime:'ليمونة',four:'أربعة',five:'خمسة',house:'بيت',mom:'ماما',grandma:'تيتة',grandpa:'جدو',boy:'ولد',girl:'بنت',bathroom:'حمّام','living room':'أوضة القعدة',kitchen:'مطبخ',bedroom:'أوضة النوم',floor:'أرضية',go:'يلا نمشي',play:'نلعب',swim:'نعوم',count:'نعدّ',work:'شغل',read:'نقرا','read a book':'نقرا كتاب',kick:'نشوط',sing:'نغني','fly a kite':'نطيّر طيارة ورق',hide:'نستخبى',grass:'نجيلة',flower:'وردة',tree:'شجرة',rock:'صخرة',log:'جذع شجرة',leaf:'ورقة شجر',candy:'حلاوة',egg:'بيضة',coconut:'جوز هند',apple:'تفاحة',tea:'شاي',triangle:'مثلث',circle:'دايرة',rectangle:'مستطيل',see:'نشوف',smell:'نشم',taste:'ندوق',feel:'نحس',hear:'نسمع',trail:'طريق',sky:'سما',ground:'أرض',trunk:'خرطوم',owl:'بومة',hen:'فرخة',bats:'خفافيش',bees:'نحل',ears:'ودان',legs:'رجلين',elbow:'كوع',rope:'حبل',wall:'حيطة',shoe:'جزمة',shelf:'رف',dollhouse:'بيت العروسة',dad:'بابا',brother:'أخويا',apartment:'شقة',farmer:'فلاح',run:'نجري',dance:'نرقص',build:'نبني',hop:'نتنطط',help:'نساعد','play music':'نعزف مزيكا','go shopping':'نروح نشتري'};
+/* ---------- letter sounds ---------- */
+const SND={a:'أَ',b:'بْ',c:'كْ',d:'دْ',e:'إِ',f:'فْ',g:'جْ',h:'هْ',i:'إِ',j:'دْچ',k:'كْ',l:'لْ',m:'مْ',n:'نْ',o:'أُ',p:'پْ',q:'كْ',r:'رْ',s:'سْ',t:'تْ',u:'أَ',v:'ڤْ',w:'وْ',x:'كْس',y:'يْ',z:'زْ'};
+const sndText=L=>`حرف ${L.toUpperCase()} صوته ${SND[L]}… ${SND[L]}… ${SND[L]}`;
+const startsWith=(L,not,n)=>shuffle(W.filter(x=>x[0][0]===L&&x[0]!==not&&!x[0].includes(' '))).slice(0,n).map(x=>x[0]);
+/* ---------- movement cards ---------- */
+const TPR=[['tpr_nose','👃','شاوري على مناخيرك… nose!'],['tpr_ear','👂','شاوري على ودنك… ear!'],['tpr_eye','👀','شاوري على عينك… eye!'],['tpr_hand','✋','ارفعي إيدك لفوق… hand!'],['tpr_feet','🦶','خبّطي برجليكي على الأرض… feet, feet!'],['tpr_shoulder','🤷‍♀️','المسي كتفك… shoulder!'],['tpr_elbow','💪','المسي كوعك… elbow!'],['tpr_hop','🐇','اتنططي زي الأرنب… hop, hop, hop!'],['tpr_swim','🏊‍♀️','اعملي بإيديكي كإنك بتعومي… swim!'],['tpr_dance','💃','ارقصي شوية… dance!'],['tpr_run','🏃‍♀️','اجري في مكانك… run, run, run!'],['tpr_kick','⚽','اعملي شوطة جامدة… kick!'],['tpr_count','👏','صقفي خمس مرات… one, two, three, four, five!'],['tpr_red','🔴','روحي هاتي حاجة لونها أحمر… red!'],['tpr_blue','🔵','روحي هاتي حاجة لونها أزرق… blue!'],['tpr_green','🟢','روحي هاتي حاجة لونها أخضر… green!'],['tpr_book','📕','روحي هاتي كتاب… book!'],['tpr_shoe','👟','روحي هاتي جزمتك… shoe!'],['tpr_wings','🐦','افردي جناحاتك وطيري زي العصفورة… wings!'],['tpr_sing','🎤','غني معايا… sing! la la la!']];
+/* ---------- full sentences from the sheet ---------- */
+const SEN=[{p:'🌳',s:'I can see a tree.',k:['see','tree'],q:'What can you see?'},{p:'🐦🎵',s:'I can hear a bird.',k:['hear','bird'],q:'What can you hear?'},{p:'👃🌸',s:'I can smell a flower.',k:['smell','flower']},
+{p:'📓',s:"It's orange.",k:['orange'],q:'What color is your journal?'},{p:'🍬',s:'Yes, it is.',k:['yes'],q:'Is it sweet?'},{p:'🍋‍🟩',s:"No, it isn't.",k:['no'],q:'Is it sweet?'},{p:'🐘',s:'Yes, it is.',k:['yes'],q:'Is it big?'},
+{p:'🦇',s:'A bat has wings.',k:['bat','wings']},{p:'🐭',s:"A mouse doesn't have wings.",k:['mouse','wings']},{p:'🦎',s:'My lizard has spots.',k:['lizard','spots']},{p:'🐸🍃',s:'A frog can hide on a leaf.',k:['frog','hide','leaf']},
+{p:'🏠🪆',s:'This is my dollhouse.',k:['dollhouse']},{p:'🐰',s:'Yes, it does.',k:['yes'],q:'Does a rabbit have ears?'},{p:'🖍️',s:'Yes, thanks.',k:['yes','thanks'],q:'Is this your marker?'},{p:'🎨',s:'I like it.',k:['like']},{p:'🐦☁️',s:'Birds fly in the sky.',k:['birds','sky']}];
+/* ---------- stories ---------- */
+const STORIES=[
+{u:1,title:'روفان في المدرسة',pages:[{p:'🧥🎒🏫',k:'st1a',t:'NAME لبست الـ jacket بتاعها، وشالت الـ backpack، وراحت المدرسة.'},{p:'📕✏️🖍️',k:'st1b',t:'في الشنطة كان فيه book، و pencil، و markers ألوان كتير.'},{q:'What is in the backpack?',opts:['📕','🐘','🚗'],a:'📕'},{p:'🐢💚',k:'st1c',t:'المدرّسة ورّتهم turtle صغيرة لونها green.'},{q:'What color is the turtle?',opts:['Green','Red','Pink'],a:'Green'},{p:'🖼️🐢⭐',k:'st1d',t:'NAME رسمت picture حلوة للـ turtle، والمدرّسة قالتلها: Good job!'}]},
+{u:2,title:'روفان في الجنينة',pages:[{p:'🌳🌳☀️',k:'st2a',t:'NAME راحت الجنينة مع بابا، وقالت: I can see a tree!'},{p:'🌸👃',k:'st2b',t:'وشمّت وردة حلوة: I can smell a flower!'},{q:'What can she smell?',opts:['🌸','🪨','🚗'],a:'🌸'},{p:'🐦🎵',k:'st2c',t:'وسمعت عصفورة بتغني: I can hear a bird!'},{q:'What can she hear?',opts:['🐘','🐦','🍌'],a:'🐦'},{p:'🍎😋',k:'st2d',t:'وأكلت apple حمرا. Is it sweet? Yes, it is!'}]},
+{u:3,title:'بيت روفان',pages:[{p:'🏠',k:'st3a',t:'دي الـ house بتاعة NAME. فيها kitchen، و bedroom، و living room.'},{p:'👵👴🪆',k:'st3b',t:'Grandma و Grandpa جم يزوروها، وجابولها doll جديدة.'},{q:'Who came to visit?',opts:['👵👴','🦈','🐝'],a:'👵👴'},{p:'🪆🏠',k:'st3c',t:'NAME حطت الـ doll في الـ dollhouse وقالت: This is my dollhouse!'},{q:'Where is the doll?',opts:['🚗','🏠🪆','🌳'],a:'🏠🪆'}]},
+{u:4,title:'حيوانات الغابة',pages:[{p:'🐰🌳',k:'st4a',t:'في الغابة كان فيه rabbit صغير بيعمل hop, hop, hop!'},{p:'🐸🍃',k:'st4b',t:'وشاف frog خضرا مستخبية على leaf.'},{q:'Where is the frog?',opts:['☁️','🍃','🚗'],a:'🍃'},{p:'🦇🌙',k:'st4c',t:'وبالليل طلع bat، وطار في الـ sky. A bat has wings!'},{q:'What does a bat have?',opts:['Shoes','Wings','Book'],a:'Wings'},{p:'😊🛏️',k:'st4d',t:'و NAME قالت: I like it! وراحت تنام.'}]}];
+/* ---------- companion ---------- */
+const PETS=[[0,'🥚','بيضة'],[10,'🐣','كتكوت صغنن'],[30,'🐥','كتكوت'],[60,'🐤','كتكوتة شاطرة'],[100,'🐔','فرخة'],[150,'🐔🎀','فرخة بفيونكة'],[220,'🐔🎩','فرخة شيك'],[300,'🐔👑','ملكة الفراخ']];
+const petLv=n=>{let i=0;PETS.forEach((p,j)=>{if(n>=p[0])i=j});return i};
+let petSeen=LS.get('kg_pet',0);
+function petHTML(big){const i=petLv(stars),p=PETS[i],nx=PETS[i+1];const pct=nx?Math.round((stars-p[0])/(nx[0]-p[0])*100):100;
+  return `<div class="pet"><span class="petE" style="font-size:${big?56:28}px">${p[1]}</span>${big?`<div style="flex:1"><b>صاحبتك: ${p[2]}</b><div class="pbar"><i style="width:${pct}%"></i></div><small>${nx?`فاضل ${nx[0]-stars} ⭐ وتكبر`:'وصلت لآخر مستوى! 👑'}</small></div>`:''}</div>`}
+async function petCheck(ck){const i=petLv(stars);if(i<=petSeen)return;petSeen=i;LS.set('kg_pet',i);
+  stage().innerHTML=`<div class="cheer" style="font-size:110px">${PETS[i][1]}</div><h2 class="big" style="font-size:32px">${PETS[i][2]}!</h2>`+tail;chime(true);await say('pet_up');ck&&ck();await new Promise(r=>setTimeout(r,800))}
+/* ---------- activity phrases ---------- */
+const PH2={pet_up:'الله! صاحبتك كبرت عشان انتي شاطرة يا NAME!',tpr_done:'برافو! يلا نكمل.',act_move:'يلا نتحرك شوية!',
+sen_listen:'اسمعي الجملة دي وقوليها ورايا.',sen_again:'اسمعي تاني وقوليها معايا.',sen_answer:'دلوقتي جاوبي على السؤال بالجملة.',
+g_memory:'يلا نلعب لعبة الكروت! دوري على الصورة والكلمة بتاعتها.',g_bubble:'فرقعي الفقاعة اللي فيها أول حرف في',g_find:'دوسي على الصورة الصح.',g_sound:'اسمعي الصوت ده… مين بيبدأ بيه؟',
+st_start:'يلا نسمع حكاية حلوة!',st_end:'خلصت الحكاية! برافو يا NAME.',st_q:'اسمعي السؤال:'};
+for(const [k,,t] of TPR)PH2[k]=t;
+for(const s of STORIES)for(const p of s.pages)if(p.k)PH2[p.k]=p.t;
+Object.assign(PH,PH2);
+const extraClips=()=>{const s=new Set();
+  for(const x of W)s.add('m:'+x[0]);for(const L of new Set(W.map(x=>x[0][0])))s.add('snd:'+L);
+  for(const x of SEN){s.add('s:'+x.s);if(x.q)s.add('s:'+x.q)}
+  for(const st of STORIES)for(const p of st.pages)if(p.q){s.add('s:'+p.q);for(const o of p.opts)if(!/\p{Extended_Pictographic}/u.test(o))s.add(ekey(o))}
+  return [...s]};
+/* ---------- activities ---------- */
+async function actTPR(ws,ck){
+  const [k,e]=TPR[Math.random()*TPR.length|0];
+  stage().innerHTML=`<p class="live" style="margin:0">🤸 يلا نتحرك!</p><div class="cheer" style="font-size:120px">${e}</div>`+tail+`<button class="go" data-tap="done" style="margin-top:8px">✅ عملتها!</button>`;
+  await say('act_move',k);ck();await waitInput({tap:true,ms:25000});ck();chime(true);stars++;await say('tpr_done');ck();
+}
+async function actSentence(ws,ck){
+  const x=SEN[Math.random()*SEN.length|0];
+  const ok=t=>{const n=norm(t).split(' ');return x.k.filter(k=>n.some(tk=>tk===k||lev(tk,k)<=(k.length>4?1:0))).length>=Math.ceil(x.k.length*.6)};
+  const said=r=>r.type==='speech'&&r.texts.some(ok);
+  stage().innerHTML=`<p class="live" style="margin:0">🗣️ نقول جمل زي المدرسة</p>${picHTML(x.p,'sm')}<div class="big en" style="font-size:clamp(26px,7vw,38px)">${x.s}</div>`+tail;
+  await say('sen_listen','s:'+x.s);ck();
+  if(micKind){let r=await waitInput({speech:true,ms:10000});ck();
+    if(!said(r)){await say('sen_again','s:'+x.s);ck();r=await waitInput({speech:true,ms:10000});ck()}
+    if(said(r)){chime(true);stars++;await say(pr());ck()}else{await say('noWorry');ck()}
+    if(x.q){stage().querySelector('.big').innerHTML=`${x.q}<br><span style="opacity:.25">${x.s}</span>`;await say('sen_answer','s:'+x.q);ck();
+      r=await waitInput({speech:true,ms:12000});ck();if(said(r)){chime(true);stars++;await say(pr(),'s:'+x.s);ck()}else{await say('s:'+x.s);ck()}}
+  }else{await waitInput({ms:4000});ck();await say('s:'+x.s);ck();await waitInput({ms:3000});ck()}
+}
+async function actMemory(ws,ck){
+  const ch=shuffle(ws.slice()).slice(0,3);if(ch.length<2)return;
+  const cards=shuffle([...ch.map(w=>({w,t:'p'})),...ch.map(w=>({w,t:'w'}))]);
+  stage().innerHTML=`<p class="live" style="margin:0">🃏 لعبة الكروت</p><div class="choose" style="grid-template-columns:repeat(3,minmax(0,1fr))">${cards.map((c,i)=>`<div class="pic mem" data-tap="${i}" style="aspect-ratio:1;max-height:none;cursor:pointer"><div class="emo" style="font-size:44px">❓</div></div>`).join('')}</div>`+tail;
+  const el=i=>stage().querySelector(`[data-tap="${i}"]`);
+  const face=i=>{const c=cards[i];el(i).innerHTML=c.t==='p'?`<div class="emo ${glen(pics(c.w)[0])>1?'multi':''}" style="font-size:${glen(pics(c.w)[0])>1?28:60}px">${pics(c.w)[0]}</div>`:`<div class="big en" style="font-size:${c.w.length>7?18:26}px">${c.w}</div>`};
+  const back=i=>{el(i).innerHTML='<div class="emo" style="font-size:44px">❓</div>'};
+  await say('g_memory');ck();
+  const done=new Set();let open=null,miss=0;
+  while(done.size<cards.length&&miss<8){
+    const r=await waitInput({tap:true,ms:30000});ck();if(r.type!=='tap')break;const i=+r.value;if(done.has(i)||i===open)continue;
+    face(i);say('w:'+cards[i].w);
+    if(open===null){open=i;continue}
+    const a=open;open=null;
+    if(cards[a].w===cards[i].w){done.add(a);done.add(i);el(a).classList.add('okb');el(i).classList.add('okb');chime(true)}
+    else{miss++;await new Promise(z=>setTimeout(z,1000));ck();back(a);back(i)}
+  }
+  if(done.size===cards.length){stars+=2;await say(pr());ck()}
+}
+async function actBubble(ws,ck){
+  const w=ws[Math.random()*ws.length|0],L=w[0],lets=shuffle([L,...otherLetters(L,5)]);
+  stage().innerHTML=`<p class="live" style="margin:0">🫧 فرقعي الفقاعة</p>${picHTML(pics(w)[0],'sm')}<div class="big en"><span class="blank">&nbsp;</span>${w.slice(1)}</div><div class="bubbles">${lets.map((l,i)=>`<button class="bub en" data-tap="${l}" style="animation-delay:${i*.4}s">${l}</button>`).join('')}</div>`+tail;
+  await say('g_bubble','w:'+w);ck();
+  for(let t=0;t<3;t++){const r=await waitInput({tap:true,ms:20000});ck();if(r.type!=='tap')break;
+    const b=stage().querySelector(`[data-tap="${r.value}"]`);
+    if(r.value===L){b.classList.add('pop');chime(true);stars++;await say(pr(),'w:'+w,'startsWith','l:'+L);ck();return}
+    b.classList.add('badb');chime(false);await say('thinkAgain');ck()}
+  mark(L,'okb');await say('w:'+w,'startsWith','l:'+L);ck();
+}
+async function actFind(ws,ck){
+  const pool=shuffle(ws.slice());
+  for(let n=0;n<2&&n<pool.length;n++){const w=pool[n],opts=shuffle([w,...others(w,5)]);
+    stage().innerHTML=`<p class="live" style="margin:0">🔎 فين الـ…؟</p><div class="choose" style="grid-template-columns:repeat(3,minmax(0,1fr))">${opts.map(o=>picHTML(pics(o)[0],'','data-tap="'+o+'" style="aspect-ratio:1;max-height:none;cursor:pointer"')).join('')}</div>`+tail;
+    await say('whereIs','w:'+w);ck();const r=await waitInput({tap:true,ms:20000});ck();
+    if(r.type==='tap'&&r.value===w){mark(w,'okb');chime(true);stars++;await say(pr(),'w:'+w,'m:'+w);ck()}
+    else{if(r.type==='tap')mark(r.value,'badb');mark(w,'okb');chime(false);await say('noThisIs','w:'+w,'m:'+w);ck();await waitInput({ms:1200});ck()}}
+}
+async function actSound(ws,ck){
+  const w=ws[Math.random()*ws.length|0],L=w[0];const opts=shuffle([w,...shuffle(W.filter(x=>x[0][0]!==L&&!x[0].includes(' '))).slice(0,2).map(x=>x[0])]);
+  stage().innerHTML=`<p class="live" style="margin:0">🔤 صوت الحرف</p><div class="big en" style="font-size:80px">${L.toUpperCase()} ${L}</div><div class="choose">${opts.map(o=>picHTML(pics(o)[0],'','data-tap="'+o+'" style="aspect-ratio:1;max-height:none;cursor:pointer"')).join('')}</div>`+tail;
+  await say('snd:'+L,'g_sound');ck();const r=await waitInput({tap:true,ms:20000});ck();
+  mark(w,'okb');if(r.type==='tap'&&r.value===w){chime(true);stars++;await say(pr(),'w:'+w)}else{if(r.type==='tap')mark(r.value,'badb');chime(false);await say('w:'+w,'startsWith','l:'+L,'snd:'+L)}ck();
+}
+async function runActivity(ws,ck){
+  const acts=[actTPR,actSentence,ws.length>=2?actMemory:actFind,actBubble,actFind,actSound];
+  sess.act=(sess.act||0)+1;const f=acts[(sess.act-1+(sess.actOff??(sess.actOff=Math.random()*acts.length|0)))%acts.length];
+  try{await f(ws,ck)}catch(e){if(e==='stop')throw e;console.error(e)}
+  save();
+}
+/* ---------- story mode ---------- */
+async function runStory(){
+  const tok=++RUN,ck=()=>{if(tok!==RUN)throw 'stop'};running=true;
+  const st=sess.story;
+  try{
+    stage().innerHTML=`<div class="cheer">📖</div><h2 class="big" style="font-size:32px">${st.title.replace('روفان',nm())}</h2>`+tail;await say('st_start');ck();
+    for(const p of st.pages){
+      bar();
+      if(p.k){stage().innerHTML=`<div class="pic" style="height:auto;aspect-ratio:auto;min-height:200px"><div class="emo ${glen(p.p)>1?'multi':''}" style="font-size:${glen(p.p)>2?64:110}px">${p.p}</div></div>`+tail;await say(p.k);ck();await waitInput({ms:900});ck()}
+      else{const q={t:'pick',q:p.q,opts:p.opts,a:p.a,ins:'ex_tap',u:st.u};vExam(q);stage().querySelector('.live').textContent='❓ سؤال من الحكاية';
+        await say('st_q','s:'+p.q);ck();let r=await waitInput({tap:true,ms:20000});ck();if(r.type!=='tap'){await say('s:'+p.q);ck();r=await waitInput({tap:true,ms:20000});ck()}
+        const ok=r.type==='tap'&&r.value===p.a;mark(p.a,'okb');if(r.type==='tap'&&!ok)mark(r.value,'badb');
+        if(ok){chime(true);stars+=2;await say(pr())}else{chime(false);await say('ex_wrong',...(/\p{Extended_Pictographic}/u.test(p.a)?[]:[ekey(p.a)]))}ck();await waitInput({ms:800});ck()}
+      sess.done++;
+    }
+    save();await petCheck(ck);
+    stage().innerHTML=`<div class="cheer">🎉📖🎉</div><h2 class="big" style="font-size:34px">برافو يا ${nm()}!</h2>`+tail+`<button class="go" data-a="home" style="margin-top:10px">🏠 الرئيسية</button>`;
+    chime(true);await say('st_end');
+  }catch(e){if(e!=='stop')console.error(e)}
+  finally{if(tok===RUN){running=false}}
 }
 
 /* ---------- session ---------- */
@@ -908,7 +1047,8 @@ async function runSession(){
       if(all1(r)){stars+=c.att?1:2;sess.done++}
       else if(c.att<3){c.att++;c.pi++;sess.q.splice(Math.min(2,sess.q.length),0,c);if(sess.q.length>1){await say('comesBack');ck()}}
       else sess.done++;
-      save();saveReport();bar();
+      save();saveReport();bar();await petCheck(ck);
+      sess.cards=(sess.cards||0)+1;if(sess.cards%3===0&&sess.q.length){await runActivity(sess.order.slice(-6),ck);bar();await petCheck(ck)}
     }
     stage().innerHTML=`<div class="cheer">🎉🏆🎉</div><h2 class="big" style="font-size:40px">برافو يا ${nm()}!</h2>`+tail+`<button class="go" data-a="report" style="margin-top:10px">👩 ماما: شوفي النتيجة</button>`;
     chime(true);await say('done');
@@ -931,7 +1071,7 @@ async function micCheck(){
 }
 function countdown(){
   stage().innerHTML=`<div class="cheer">💛</div><h2 class="big" style="font-size:34px">جاهزين!</h2><p class="cap">ادّي الموبايل لـ${nm()} دلوقتي</p><p class="big" id="cd">3</p>`;
-  let n=3;const t=setInterval(()=>{n--;const e=$('cd');if(e)e.textContent=n;if(n<=0){clearInterval(t);if(sess)(sess.exam?runExam():runSession())}},1000);
+  let n=3;const t=setInterval(()=>{n--;const e=$('cd');if(e)e.textContent=n;if(n<=0){clearInterval(t);if(sess)(sess.story?runStory():sess.exam?runExam():runSession())}},1000);
 }
 
 /* ---------- home / report / list ---------- */
@@ -943,6 +1083,8 @@ function renderHome(){
   $('sDone').textContent=d;$('sWeak').textContent=wk;$('sNew').textContent=nw;
   $('kinds').innerHTML=[['focus',`⭐ كلمات مختارة (${(S.focus||[]).length})`],['smart','🧠 مراجعة ذكية'],['exam','📝 امتحان']].map(([k,v])=>`<button class="${S.kind===k?'on':''}" data-a="kind" data-k="${k}">${v}</button>`).join('');
   $('kindNote').innerHTML=S.kind==='focus'?((S.focus||[]).length?`هتراجع الكلمات دي بس: <span class="en">${S.focus.join(', ')}</span>. <button data-a="list" data-k="focus" style="min-height:36px;padding:2px 12px;font-size:15px">✏️ غيّري الكلمات</button>`:'لسه ما اخترتيش كلمات. <button data-a="list" style="min-height:36px;padding:2px 12px;font-size:15px">📚 اختاري من كل الكلمات</button> ودوسي ⭐ على الكلمات اللي عايزاها تركز عليها.'):S.kind==='exam'?'كلمات عشوائية من المجموعات اللي اخترتيها، عشان تعرفي هي حافظة إيه فعلاً.':'بتبدأ بالكلمات اللي غلطت فيها والمستحقة مراجعة، وبعدين الجديدة.';
+  $('petBox').innerHTML=petHTML(true);
+  $('stories').innerHTML=STORIES.map((st,i)=>`<button data-a="start" data-k="story${i}" style="flex:1 1 45%">${st.title.replace('روفان',nm())}</button>`).join('');
   $('units').innerHTML=[1,2,3,4].map(u=>`<button class="chip ${S.units.includes(u)?'on':''}" data-a="unit" data-k="${u}">Unit ${u} (${EX.filter(q=>q.u===u).length})</button>`).join('');
   $('qns').innerHTML=[[10,'10 أسئلة'],[20,'20'],[0,'كل الأسئلة']].map(([k,v])=>`<button class="${S.qn===k?'on':''}" data-a="qn" data-k="${k}">${v}</button>`).join('');
   $('sizes').innerHTML=[5,8,12,20].map(n=>`<button class="${S.n===n?'on':''}" data-a="size" data-k="${n}">${n}</button>`).join('');
@@ -991,7 +1133,9 @@ const A={
     try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}
     try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
     const n=$('nameI').value.trim();if(n)S.name=n;save();
-    sess=el&&el.dataset&&el.dataset.k==='exam'?buildExam():buildSession();if(!sess)return;
+    const kk=el&&el.dataset&&el.dataset.k;
+    if(kk&&kk.startsWith('story')){const st=STORIES[+kk.slice(5)];sess={story:st,total:st.pages.length,done:0,q:[]};paused=false;show('play');bar();countdown();return}
+    sess=kk==='exam'?buildExam():buildSession();if(!sess)return;
     paused=false;$('over').classList.add('hide');show('play');bar();
     stage().innerHTML='<div class="cheer">🎤</div><p class="cap">بجهّز الميكروفون… لو ظهر سؤال عن الإذن، وافقي عليه</p>';
     if(dict){micKind='dict';dict.start({language:'en'}).then(micCheck,()=>{micKind=null;micCheck()});return}

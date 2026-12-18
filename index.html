@@ -461,7 +461,8 @@ async function genVoices(){
   const msg=$('elMsg');if(!key||!vid){msg.textContent='اكتب مفتاح الـAPI والـVoice ID الأول';return}
   S.voice=vid;S.model=model;save();genBusy=true;
   const items=clipList(),fresh=!AUD.__meta||AUD.__meta.name!==nm()||AUD.__meta.voice!==vid||AUD.__meta.model!==model;
-  if(fresh){await IDB.clear();AUD={}}
+  if(fresh){const keep=(AUD.__rec||[]).filter(k=>AUD[k]).map(k=>[k,AUD[k]]);await IDB.clear();AUD={};
+    for(const [k,b] of keep){AUD[k]=b;await IDB.put(k,b)}AUD.__rec=keep.map(x=>x[0]);await IDB.put('__rec',AUD.__rec)}
   const todo=items.filter(k=>!AUD[k]);let n=items.length-todo.length,fail=null;
   msg.textContent=`بجهّز الأصوات… ${n}/${items.length}`;
   const one=async k=>{const b=await elFetch(k,key,vid,model);AUD[k]=b;await IDB.put(k,b);n++;msg.textContent=`بجهّز الأصوات… ${n}/${items.length}`};

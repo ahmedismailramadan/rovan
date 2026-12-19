@@ -557,16 +557,17 @@ function chime(good){try{ac=ac||new (window.AudioContext||window.webkitAudioCont
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let dict=null,micKind=null,rec=null,recOn=false,paused=false,running=false;
 const live=(t,cls='')=>{const l=$('live');if(l){l.className='live '+cls;l.textContent=t}};
-let recAud=false,recDog=null,recCycles=0,recErr='',recFails=0,recT0=0,recGot=false,recWait=null;const DG={starts:0,audio:0,sound:0,results:0,errs:[]};
+let recSpk=false,recAud=false,recDog=null,recCycles=0,recErr='',recFails=0,recT0=0,recGot=false,recWait=null;const DG={starts:0,audio:0,sound:0,results:0,errs:[]};
 const REC_ERR={'not-allowed':'Chrome مش واخد إذن الميكروفون. دوسي على القفل جنب الرابط فوق ← Permissions ← Microphone ← Allow.','service-not-allowed':'خدمة التعرف على الكلام مقفولة. اتأكدي إن تطبيق Google شغال ومتحدّث.','audio-capture':'الميكروفون مشغول ببرنامج أو صفحة تانية. اقفلي أي تطبيق بيسجل، أو اقفلي Chrome وافتحيه تاني.','network':'التعرف على الكلام محتاج إنترنت. اتأكدي إن النت شغال.','no-speech':'الميكروفون اشتغل بس ما سمعش صوت. قربي الموبايل واتكلمي بصوت أعلى.','language-not-supported':'لغة الإنجليزي مش متسطبة في خدمة الكلام على الموبايل.'};
 function startRec(){
   if(micKind!=='native'||recOn||recWait)return;
   try{
     if(!rec){rec=new SR();rec.lang='en-US';rec.interimResults=true;rec.maxAlternatives=5;rec.continuous=false;
       rec.onresult=e=>{recGot=true;recAud=true;recCycles=0;DG.results++;dbg();recFails=0;const r=e.results[e.results.length-1];const alts=[...r].map(a=>a.transcript);if(!speaking)live('👂 '+alts[0]);if(r.isFinal)feed(alts)};
-      rec.onstart=()=>{recAud=true;DG.starts++;dbg()};rec.onspeechstart=()=>{recAud=true;DG.speech=(DG.speech||0)+1;dbg()};rec.onaudiostart=()=>{recAud=true;DG.audio++;dbg();if(PEND&&PEND.speech&&!speaking)live('🎙️ الميكروفون فاتح… اتكلمي')};rec.onsoundstart=()=>{recAud=true;DG.sound++;dbg()};
+      rec.onstart=()=>{recAud=true;DG.starts++;dbg()};rec.onspeechstart=()=>{recAud=true;recSpk=true;DG.speech=(DG.speech||0)+1;dbg()};rec.onaudiostart=()=>{recAud=true;DG.audio++;dbg();if(PEND&&PEND.speech&&!speaking)live('🎙️ الميكروفون فاتح… اتكلمي')};rec.onsoundstart=()=>{recAud=true;DG.sound++;dbg()};
       rec.onerror=e=>{recErr=e.error||'';DG.errs.push(recErr);dbg();if(recErr==='not-allowed'||recErr==='service-not-allowed'){recFails=99}};
       rec.onend=()=>{recOn=false;
+        {const p=PEND;if(!recGot&&(recSpk||recErr==='no-match')&&p&&p.speech&&!p.done&&!speaking&&Date.now()>muteUntil){p.finish({type:'speech',texts:[],unclear:true});return}}
         const quick=!recGot&&Date.now()-recT0<1500&&recErr!=='no-speech'&&recErr!=='aborted';
         if(quick)recFails++;
         const p=PEND;if(!p||!p.speech||p.done||micKind!=='native')return;
@@ -575,7 +576,7 @@ function startRec(){
         recWait=setTimeout(()=>{recWait=null;if(PEND&&PEND.speech&&!PEND.done)startRec()},quick?800:250)};
     }
     try{ac&&ac.state==='running'&&ac.suspend()}catch(e){}
-    recErr='';recGot=false;recAud=false;recT0=Date.now();rec.start();recOn=true;
+    recErr='';recGot=false;recAud=false;recSpk=false;recT0=Date.now();rec.start();recOn=true;
     clearTimeout(recDog);recDog=setTimeout(()=>{if(recOn&&!recAud){DG.dog=(DG.dog||0)+1;dbg();try{rec.abort()}catch(e){}}},6000);
   }catch(e){recOn=false}
 }
@@ -723,7 +724,7 @@ async function runCard(c,ck){
   const S_=async(...p)=>{ck();await say(...p);ck()},W_=async o=>{const x=await waitInput(o);ck();return x};
   const said=x=>x.type==='speech'&&x.texts.some(t=>matches(t,w));
   const near=x=>{const b=norm(w).replace(/ /g,''),tol=Math.max(1,Math.floor(b.length/3));return x.type==='speech'&&x.texts.some(t=>{const n=norm(t);return [n.replace(/ /g,''),...n.split(' ')].some(tk=>tk&&lev(tk,b)<=tol)})};
-  const heardIt=x=>{if(x.type==='speech')live('سمعت: '+x.texts[0],'bad')};
+  const heardIt=x=>{if(x.type==='speech')live(x.unclear?'سمعت صوتك بس الكلمة مش واضحة 🤔':'سمعت: '+x.texts[0],'bad')};
   /* 1. say it */
   vPic(pic());
   await S_(c.att?'lookAgain':'look');
@@ -734,7 +735,8 @@ async function runCard(c,ck){
       const x=await W_({speech:true,ms:10000});clearTimeout(sw);
       if(said(x)){ok=true;break}
       tries++;heardIt(x);
-      if(tries<2){if(x.type==='speech'){c.pi++;vPic(pic());await S_(near(x)?'close':'thinkAgain')}else await S_('louder')}
+      if(x.unclear)live('سمعت صوتك بس الكلمة مش واضحة 🤔','bad');
+      if(tries<2){if(x.type==='speech'&&!x.unclear){c.pi++;vPic(pic());await S_(near(x)?'close':'thinkAgain')}else await S_('louder')}
     }
     if(ok){r.say=tries===0?1:2;chime(true);await S_(pr(),WW,'m:'+w)}
     else{
@@ -902,7 +904,7 @@ async function runExamQ(q,ck){
   let x=await W_({tap:true,speech:!!micKind&&q.t!=='pick',ms:20000});
   if(x.type==='timeout'){await S_(...qk,'ex_tap');x=await W_({tap:true,speech:!!micKind&&q.t!=='pick',ms:20000})}
   let v=x.type==='tap'?x.value:x.type==='speech'?spokenOpt(x.texts,q):null;
-  if(x.type==='speech'&&!v){live('سمعت: '+x.texts[0],'bad');await S_('ex_tap');x=await W_({tap:true,ms:20000});v=x.type==='tap'?x.value:null}
+  if(x.type==='speech'&&!v){live(x.unclear?'سمعت صوتك بس مش واضح 🤔':'سمعت: '+x.texts[0],'bad');await S_('ex_tap');x=await W_({tap:true,ms:20000});v=x.type==='tap'?x.value:null}
   const ans=q.ins==='ex_odd'?q.a+'#'+q.opts.indexOf(q.a):q.a;
   const ok=v===ans||(q.ins==='ex_odd'&&v&&v.split('#')[0]===q.a);
   $('stage').querySelectorAll('[data-tap]').forEach(e=>{if(e.dataset.tap===ans||(q.ins==='ex_odd'&&e.dataset.tap.split('#')[0]===q.a))e.classList.add('okb');else if(e.dataset.tap===v)e.classList.add('badb')});
@@ -1129,7 +1131,7 @@ async function micCheck(test){
     <button class="go" data-a="start" data-k="${sess&&sess.exam?'exam':''}">🔁 جربي تاني</button><button data-a="noMic" style="width:100%">كمّلي من غير ميكروفون</button><button data-a="home" style="width:100%">رجوع</button>`;return}
   stage().innerHTML=`<div class="cheer">🎤</div><h2 class="big" style="font-size:30px">اختبار الميكروفون</h2><p class="cap">ماما، قولي بصوت عالي: <bdi class="en" style="color:var(--coral)">hello</bdi></p><p class="live" id="live"></p>`;
   const x=await waitInput({speech:true,ms:10000});
-  if(x.type==='speech'){live('✅ سمعتك: '+x.texts[0]);await new Promise(r=>setTimeout(r,1500));if(test===true){stage().innerHTML+=`<button class="go" data-a="home">✅ الميكروفون شغال — رجوع</button>`;return}countdown();return}
+  if(x.type==='speech'){live('✅ سمعتك: '+(x.texts[0]||'صوتك'));await new Promise(r=>setTimeout(r,1500));if(test===true){stage().innerHTML+=`<button class="go" data-a="home">✅ الميكروفون شغال — رجوع</button>`;return}countdown();return}
   const why=REC_ERR[recErr]||(recErr?'كود الخطأ: '+recErr:'اتأكدي إنك اديتي إذن الميكروفون لـChrome، وإن مفيش تطبيق تاني بيستخدم الميكروفون، وقربي الموبايل منك.');
   stage().innerHTML=`<div class="cheer">🙉</div><p class="cap">ما سمعتش حاجة.</p><p class="live" style="text-align:start">${why}</p>
   <p class="live en" style="font-size:13px">diag: start ${DG.starts} · mic ${DG.audio} · sound ${DG.sound} · result ${DG.results} · err ${DG.errs.join(',')||'-'} · ${navigator.userAgent.match(/Chrome\/[\d]+/)||''}</p>

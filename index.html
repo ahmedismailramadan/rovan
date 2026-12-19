@@ -551,7 +551,7 @@ async function toggleRec(el){
     const l=$('vleg');if(l)l.textContent='❌ ما قدرتش أفتح الميكروفون. افتح الصفحة من رابط GitHub ووافق على إذن الميكروفون.'}
 }
 let ac=null;
-function chime(good){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const notes=good?[523,659,784]:[330,262];notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='triangle';g.gain.setValueAtTime(.16,ac.currentTime+i*.12);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+i*.12+.3);o.connect(g).connect(ac.destination);o.start(ac.currentTime+i*.12);o.stop(ac.currentTime+i*.12+.32)})}catch(e){}}
+function chime(good){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const notes=good?[523,659,784]:[330,262];notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='triangle';g.gain.setValueAtTime(.16,ac.currentTime+i*.12);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+i*.12+.3);o.connect(g).connect(ac.destination);o.start(ac.currentTime+i*.12);o.stop(ac.currentTime+i*.12+.32)})}catch(e){}}
 
 /* ---------- voice in ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -574,6 +574,7 @@ function startRec(){
         if(recFails>=4){const why=REC_ERR[recErr]||recErr||'سبب مش معروف';if(running){pauseGame('الميكروفون وقف: '+why+' ('+DG.errs.slice(-3).join(',')+')');return}live('❌ الميكروفون مش راضي يشتغل: '+why,'bad');p.finish({type:'micfail',err:recErr});return}
         recWait=setTimeout(()=>{recWait=null;if(PEND&&PEND.speech&&!PEND.done)startRec()},quick?800:250)};
     }
+    try{ac&&ac.state==='running'&&ac.suspend()}catch(e){}
     recErr='';recGot=false;recAud=false;recT0=Date.now();rec.start();recOn=true;
     clearTimeout(recDog);recDog=setTimeout(()=>{if(recOn&&!recAud){DG.dog=(DG.dog||0)+1;dbg();try{rec.abort()}catch(e){}}},6000);
   }catch(e){recOn=false}

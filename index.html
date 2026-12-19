@@ -569,6 +569,7 @@ function waitInput({ms=0,speech=false,tap=false,draw=false}){
     p.arm=()=>{clearTimeout(p.t);if(p.ms&&!p.drew)p.t=setTimeout(()=>p.finish({type:'timeout'}),p.ms)};
     p.finish=v=>{if(p.done)return;p.done=true;clearTimeout(p.t);clearTimeout(p.bt);clearTimeout(p.dt);if(PEND===p)PEND=null;if(micKind==='native'&&recOn)try{rec.stop()}catch(e){}clearTimeout(recWait);recWait=null;res(v)};
     PEND=p;if(!paused)p.arm();
+    if(p.draw&&pad&&pad.strokes.length){p.drew=true;clearTimeout(p.t);if(!pad.drawing)p.dt=setTimeout(()=>p.finish({type:'draw'}),1800)}
     if(p.speech){live('👂 بسمعك…');if(micKind==='native')startRec()}
   });
 }
@@ -594,10 +595,10 @@ function makePad(ghost){
   if(ghost){const b=bg.getContext('2d');b.setTransform(dpr,0,0,dpr,0,0);b.font=`bold ${size*.78}px sans-serif`;b.textAlign='center';b.textBaseline='middle';b.fillStyle='rgba(120,130,160,.28)';b.fillText(ghost,size/2,size/2+size*.04)}
   const strokes=[];let cur=null;
   const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*size/r.width,(e.clientY-r.top)*size/r.height]};
-  cv.onpointerdown=e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}const q=pt(e);cur=[q];strokes.push(cur);g.beginPath();g.moveTo(q[0],q[1]);g.lineTo(q[0]+.1,q[1]);g.stroke();
+  cv.onpointerdown=e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}const q=pt(e);cur=[q];strokes.push(cur);pad.drawing=true;g.beginPath();g.moveTo(q[0],q[1]);g.lineTo(q[0]+.1,q[1]);g.stroke();
     if(PEND&&PEND.draw){PEND.drew=true;clearTimeout(PEND.t);clearTimeout(PEND.dt)}};
   cv.onpointermove=e=>{if(!cur)return;const q=pt(e);cur.push(q);g.lineTo(q[0],q[1]);g.stroke()};
-  cv.onpointerup=cv.onpointercancel=()=>{if(!cur)return;cur=null;const p=PEND;if(p&&p.draw){clearTimeout(p.dt);p.dt=setTimeout(()=>p.finish({type:'draw'}),2300)}};
+  cv.onpointerup=cv.onpointercancel=()=>{if(!cur)return;cur=null;pad.drawing=false;const p=PEND;if(p&&p.draw){clearTimeout(p.dt);p.dt=setTimeout(()=>p.finish({type:'draw'}),2300)}};
   pad={size,lw,strokes,ghost,clear(){strokes.length=0;g.clearRect(0,0,size,size)},
     png(){const N=120,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,N,N);drawStrokes(x,strokes,N/size,lw*N/size,'#1d2b53');return c.toDataURL('image/png')}};
 }
@@ -732,7 +733,7 @@ async function runCard(c,ck){
     r.wri=0;vPad(w,pic(),L.toUpperCase());
     await S_('trace');
     let t=0,ok=false;
-    while(t<3&&!ok){await W_({draw:true,ms:20000});ok=pad.strokes.length>0&&traceOK();if(!ok){t++;if(t<3){await S_('traceSlow');pad.clear()}}}
+    while(t<3&&!ok){await W_({draw:true,ms:20000});ok=pad.strokes.length>0&&traceOK();if(!ok){t++;if(t<3){pad.clear();await S_('traceSlow')}}}
     if(ok){chime(true);await S_('traceOk')}else await S_('later')
   }
   return r;

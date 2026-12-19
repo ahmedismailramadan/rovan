@@ -140,6 +140,7 @@ header p{margin:4px 0 0}
 <div id="play" class="hide">
 <div class="top"><button data-a="pinOpen">🔒 ماما</button><div class="bar"><i id="barI" style="width:0"></i></div><b id="starN">⭐ 0</b></div>
 <div id="stage"></div>
+<p id="dbg" class="en" style="position:fixed;bottom:2px;left:6px;margin:0;font-size:10px;opacity:.45;pointer-events:none"></p>
 <div class="over hide" id="pinBox"><div class="pinCard">
 <p style="margin:0;font-size:20px;font-weight:800">الرقم السري لماما 🔒</p>
 <div id="pinDots" class="en" style="font-size:34px;letter-spacing:10px;min-height:44px"></div>
@@ -562,9 +563,9 @@ function startRec(){
   if(micKind!=='native'||recOn||recWait)return;
   try{
     if(!rec){rec=new SR();rec.lang='en-US';rec.interimResults=true;rec.maxAlternatives=5;rec.continuous=false;
-      rec.onresult=e=>{recGot=true;recCycles=0;DG.results++;recFails=0;const r=e.results[e.results.length-1];const alts=[...r].map(a=>a.transcript);if(!speaking)live('👂 '+alts[0]);if(r.isFinal)feed(alts)};
-      rec.onstart=()=>DG.starts++;rec.onaudiostart=()=>{recAud=true;DG.audio++;if(PEND&&PEND.speech&&!speaking)live('🎙️ الميكروفون فاتح… اتكلمي')};rec.onsoundstart=()=>DG.sound++;
-      rec.onerror=e=>{recErr=e.error||'';DG.errs.push(recErr);if(recErr==='not-allowed'||recErr==='service-not-allowed'){recFails=99}};
+      rec.onresult=e=>{recGot=true;recAud=true;recCycles=0;DG.results++;dbg();recFails=0;const r=e.results[e.results.length-1];const alts=[...r].map(a=>a.transcript);if(!speaking)live('👂 '+alts[0]);if(r.isFinal)feed(alts)};
+      rec.onstart=()=>{recAud=true;DG.starts++;dbg()};rec.onspeechstart=()=>{recAud=true;DG.speech=(DG.speech||0)+1;dbg()};rec.onaudiostart=()=>{recAud=true;DG.audio++;dbg();if(PEND&&PEND.speech&&!speaking)live('🎙️ الميكروفون فاتح… اتكلمي')};rec.onsoundstart=()=>{recAud=true;DG.sound++;dbg()};
+      rec.onerror=e=>{recErr=e.error||'';DG.errs.push(recErr);dbg();if(recErr==='not-allowed'||recErr==='service-not-allowed'){recFails=99}};
       rec.onend=()=>{recOn=false;
         const quick=!recGot&&Date.now()-recT0<1500&&recErr!=='no-speech'&&recErr!=='aborted';
         if(quick)recFails++;
@@ -574,7 +575,7 @@ function startRec(){
         recWait=setTimeout(()=>{recWait=null;if(PEND&&PEND.speech&&!PEND.done)startRec()},quick?800:250)};
     }
     recErr='';recGot=false;recAud=false;recT0=Date.now();rec.start();recOn=true;
-    clearTimeout(recDog);recDog=setTimeout(()=>{if(recOn&&!recAud){try{rec.abort()}catch(e){}}},3500);
+    clearTimeout(recDog);recDog=setTimeout(()=>{if(recOn&&!recAud){DG.dog=(DG.dog||0)+1;dbg();try{rec.abort()}catch(e){}}},6000);
   }catch(e){recOn=false}
 }
 function releaseMic(){if(recStream){try{recStream.getTracks().forEach(t=>t.stop())}catch(e){}recStream=null}}
@@ -1206,6 +1207,7 @@ document.addEventListener('pointerdown',()=>{if(micKind==='native'&&PEND&&PEND.s
 addEventListener('popstate',()=>{if(inGame()){try{history.pushState({kg:3},'')}catch(e){}}});
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&inGame()&&$('pinBox').classList.contains('hide')&&!locking)$('fsBox').classList.remove('hide')});
 addEventListener('beforeunload',e=>{if(inGame()&&running){e.preventDefault();e.returnValue=''}});
+function dbg(){const d=$('dbg');if(d)d.textContent=`mic ${DG.starts}/${DG.audio}/${DG.sound}/${DG.speech||0}/${DG.results} dog ${DG.dog||0} err ${DG.errs.slice(-4).join(',')||'-'}`}
 const pinDots=()=>{$('pinDots').textContent='●'.repeat(pinIn.length)||' '};
 const A={
   start(el){

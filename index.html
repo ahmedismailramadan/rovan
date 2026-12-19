@@ -133,6 +133,8 @@ header p{margin:4px 0 0}
 .pinPad{direction:ltr;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .pinPad button{font-size:28px;font-weight:800;min-height:64px;width:auto}.pinCard>button{min-height:52px!important;font-size:18px!important;background:none!important;width:100%!important}
 @keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}.shake{animation:shake .3s 2}
+#stage.hold [data-tap]{visibility:hidden}
+#stage.reveal [data-tap]{animation:pop .35s}
 @keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
 </style>
 <div id="play" class="hide">
@@ -385,10 +387,10 @@ thisIs:'دي اسمها',
 sayAfter:'قولي ورايا',
 listenWell:'حلوة المحاولة! اسمعي كويس',
 nowYou:'يلا قوليها انتي.',
-noHelp:'شاطرة! طيب دلوقتي لوحدك، دي اسمها إيه؟',
+noHelp_f:'شاطرة! طيب دلوقتي لوحدِك، دي اسمها إيه؟',
 noWorry:'مش مشكلة يا قلبي، هنقولها مع بعض تاني بعد شوية.',
 whereIs:'فين صورة',
-tapIt:'دوسي عليها بصباعك.',
+tapIt_f:'دوسي عليها بصباعِك.',
 noThisIs:'لأ يا حبيبتي، دي',
 lookWell:'بصي عليها كويس.',
 letterQ:'بتبدأ بأنهي حرف؟ قوليه أو دوسي عليه.',
@@ -400,16 +402,16 @@ thinkAgain:'لأ، فكري تاني.',
 startsWith:'بتبدأ بحرف',
 sayIt:'قولي',
 write:'دلوقتي اكتبي حرف',
-inBox:'بصباعك هنا في المربع.',
+inBox_f:'بصباعِك هنا في المربع.',
 writeHere:'يلا يا قلبي، اكتبي الحرف هنا في المربع.',
 erase:'قربتي! يلا نمسح ونكتبه تاني.',
 wroteOk:'الله! كتبتي الحرف صح!',
-trace:'تعالي نكتبه مع بعض. امشي بصباعك على الحرف الرمادي.',
+trace_f:'تعالي نكتبه مع بعض. امشي بصباعِك على الحرف الرمادي.',
 traceSlow:'امشي على الخط الرمادي بالراحة.',
 traceOk:'برافو! كده انتي عارفة تكتبيه.',
 later:'شاطرة، هنتمرن عليه تاني.',
-comesBack:'الكلمة دي هترجعلك تاني كمان شوية.',
-done:'برافو يا NAME! خلصنا كل الكلمات. روحي نادي ماما عشان تشوف شطارتك.',
+comesBack_f:'الكلمة دي هترجعلِك تاني كمان شوية.',
+done_f:'برافو يا NAME! خلصنا كل الكلمات. روحي نادي ماما عشان تشوف شطارتِك.',
 ex_start:'يلا يا NAME، نحل أسئلة الامتحان زي اللي في المدرسة! اسمعي كل سؤال كويس.',
 ex_whatIs:'دي إيه؟ اختاري الكلمة الصح.',
 ex_yesNo:'قولي yes أو no، أو دوسي على الإجابة.',
@@ -581,6 +583,7 @@ function waitInput({ms=0,speech=false,tap=false,draw=false}){
     p.arm=()=>{clearTimeout(p.t);if(p.ms&&!p.drew)p.t=setTimeout(()=>p.finish({type:'timeout'}),p.ms)};
     p.finish=v=>{if(p.done)return;p.done=true;clearTimeout(p.t);clearTimeout(p.bt);clearTimeout(p.dt);if(PEND===p)PEND=null;if(micKind==='native'&&recOn)try{rec.stop()}catch(e){}clearTimeout(recWait);recWait=null;res(v)};
     PEND=p;if(!paused)p.arm();
+    if(p.tap){const st=$('stage');if(st.classList.contains('hold')){st.classList.remove('hold');st.classList.add('reveal')}}
     if(p.draw&&pad&&pad.strokes.length){p.drew=true;clearTimeout(p.t);if(!pad.drawing)p.dt=setTimeout(()=>p.finish({type:'draw'}),1800)}
     if(p.speech){live('👂 بسمعك…');if(micKind==='native')setTimeout(()=>{if(!p.done)startRec()},350)}
   });
@@ -666,14 +669,14 @@ function judgeRank(rk,letter){if(!rk)return false;const L=letter.toLowerCase();i
 function writeOK(letter){return judgeRank(rankLetters(pad.strokes,pad.size),letter)}
 
 /* ---------- views ---------- */
-const stage=()=>{clearInterval(slideT);return $('stage')};
+const stage=()=>{clearInterval(slideT);const e=$('stage');e.classList.remove('reveal');e.classList.add('hold');return e};
 const tail='<p class="cap" id="cap"></p><p class="live" id="live"></p>';
 function vPic(p){stage().innerHTML=picHTML(p)+tail}
 let slideT=null;
 function slides(ps,start=0){clearInterval(slideT);if(ps.length<2)return;let i=start;slideT=setInterval(()=>{const box=$('slide');if(!box){clearInterval(slideT);return}i=(i+1)%ps.length;box.outerHTML=picHTML(ps[i],'','id="slide"')},1800)}
 function vLearn(w,ps){stage().innerHTML=picHTML(ps[0],'','id="slide"')+`<div class="big en"><em>${w[0]}</em>${w.slice(1)}</div><div class="mean">= ${AR[w]||''}</div>`+tail;slides(ps)}
 function vChoose(opts){stage().innerHTML=`<div class="choose">${opts.map(w=>picHTML(pics(w)[0],'','data-tap="'+w+'"')).join('')}</div>`+tail}
-function mark(v,cls){stage().querySelectorAll('[data-tap]').forEach(e=>{if(e.dataset.tap===v)e.classList.add(cls)})}
+function mark(v,cls){$('stage').querySelectorAll('[data-tap]').forEach(e=>{if(e.dataset.tap===v)e.classList.add(cls)})}
 function vLetter(w,p,lets){stage().innerHTML=picHTML(p,'sm')+`<div class="big en"><span class="blank">&nbsp;</span>${w.slice(1)}</div><div class="letters">${lets.map(l=>`<button class="en" data-tap="${l}">${l.toUpperCase()} ${l}</button>`).join('')}</div>`+tail}
 function vPad(w,p,ghost){stage().innerHTML=picHTML(p,'sm')+`<div class="big en" style="font-size:40px">${ghost?`<em>${w[0]}</em>`:'<span class="blank">&nbsp;</span>'}${w.slice(1)}</div><div class="pad" id="pad"><canvas id="bg"></canvas><canvas id="cv"></canvas></div>`+tail;makePad(ghost)}
 function bar(){if(!sess)return;$('barI').style.width=(sess.done/sess.total*100)+'%';$('starN').textContent=PETS[petLv(stars)][1]+' '+stars+'⭐'}
@@ -711,7 +714,7 @@ async function runCard(c,ck){
         if(said(x)){rep=true;chime(true)}else heardIt(x);
       }
       if(rep){
-        c.pi++;vPic(pic());await S_('noHelp');
+        c.pi++;vPic(pic());await S_('noHelp_f');
         const x=await W_({speech:true,ms:10000});
         if(said(x)){r.say=2;chime(true);await S_(pr(),WW)}else{r.say=0;heardIt(x);vLearn(w,ps);await S_('thisIs',WW,'noWorry')}
       }else{r.say=0;await S_('noWorry')}
@@ -724,7 +727,7 @@ async function runCard(c,ck){
   /* 2. understand it */
   if(r.say!==1){
     const opts=shuffle([w,...others(w,2)]);vChoose(opts);
-    await S_('whereIs',WW,'tapIt');
+    await S_('whereIs',WW,'tapIt_f');
     let x=await W_({tap:true,ms:15000});
     if(x.type!=='tap'){await S_('whereIs',WW);x=await W_({tap:true,ms:15000})}
     if(x.type==='tap'&&x.value===w){r.und=1;mark(w,'okb');chime(true);await S_(pr())}
@@ -748,18 +751,18 @@ async function runCard(c,ck){
   if(!lok||!(sess.snd||(sess.snd=[])).includes(L)){(sess.snd||(sess.snd=[])).push(L);const ex=startsWith(L,w,2);await S_('snd:'+L,WW,...ex.map(x=>'w:'+x))}
   /* 4. write it */
   vPad(w,pic(),null);
-  await S_('write',LL,'inBox');
+  await S_('write',LL,'inBox_f');
   let wok=false,wt=0;
   while(wt<2&&!wok){
     const x=await W_({draw:true,ms:20000});
     if(x.type==='timeout'&&!pad.strokes.length){wt++;if(wt<2)await S_('writeHere');continue}
     if(!r.img)r.img=pad.png();wok=writeOK(L);
-    if(!wok){wt++;chime(false);if(wt<2){pad.clear();await S_('thinkAgain','write',LL,'inBox')}}
+    if(!wok){wt++;chime(false);if(wt<2){pad.clear();await S_('thinkAgain','write',LL,'inBox_f')}}
   }
   if(wok){r.wri=wt===0?1:2;chime(true);await S_('wroteOk')}
   else{
     r.wri=0;vPad(w,pic(),L.toUpperCase());
-    await S_('trace');
+    await S_('trace_f');
     let t=0,ok=false;
     while(t<3&&!ok){await W_({draw:true,ms:20000});ok=pad.strokes.length>0&&traceOK();if(!ok){t++;if(t<3){pad.clear();await S_('traceSlow')}}}
     if(ok){chime(true);await S_('traceOk')}else await S_('later')
@@ -869,7 +872,7 @@ async function runExamQ(q,ck){
   if(x.type==='speech'&&!v){live('سمعت: '+x.texts[0],'bad');await S_('ex_tap');x=await W_({tap:true,ms:20000});v=x.type==='tap'?x.value:null}
   const ans=q.ins==='ex_odd'?q.a+'#'+q.opts.indexOf(q.a):q.a;
   const ok=v===ans||(q.ins==='ex_odd'&&v&&v.split('#')[0]===q.a);
-  stage().querySelectorAll('[data-tap]').forEach(e=>{if(e.dataset.tap===ans||(q.ins==='ex_odd'&&e.dataset.tap.split('#')[0]===q.a))e.classList.add('okb');else if(e.dataset.tap===v)e.classList.add('badb')});
+  $('stage').querySelectorAll('[data-tap]').forEach(e=>{if(e.dataset.tap===ans||(q.ins==='ex_odd'&&e.dataset.tap.split('#')[0]===q.a))e.classList.add('okb');else if(e.dataset.tap===v)e.classList.add('badb')});
   const ansClip=/\p{Extended_Pictographic}|▬/u.test(q.a)||q.sizes?[]:[ekey(q.a)];
   if(ok){chime(true);await S_(pr(),...ansClip)}else{chime(false);await S_('ex_wrong',...ansClip);await W_({ms:1500})}
   return ok;
@@ -917,7 +920,7 @@ const SND={a:'أَ',b:'بْ',c:'كْ',d:'دْ',e:'إِ',f:'فْ',g:'جْ',h:'ه�
 const sndText=L=>`حرف ${L.toUpperCase()} صوته ${SND[L]}… ${SND[L]}… ${SND[L]}`;
 const startsWith=(L,not,n)=>shuffle(W.filter(x=>x[0][0]===L&&x[0]!==not&&!x[0].includes(' '))).slice(0,n).map(x=>x[0]);
 /* ---------- movement cards ---------- */
-const TPR=[['tpr_nose','👃','شاوري على مناخيرك… nose!'],['tpr_ear','👂','شاوري على ودنك… ear!'],['tpr_eye','👀','شاوري على عينك… eye!'],['tpr_hand','✋','ارفعي إيدك لفوق… hand!'],['tpr_feet','🦶','خبّطي برجليكي على الأرض… feet, feet!'],['tpr_shoulder','🤷‍♀️','المسي كتفك… shoulder!'],['tpr_elbow','💪','المسي كوعك… elbow!'],['tpr_hop','🐇','اتنططي زي الأرنب… hop, hop, hop!'],['tpr_swim','🏊‍♀️','اعملي بإيديكي كإنك بتعومي… swim!'],['tpr_dance','💃','ارقصي شوية… dance!'],['tpr_run','🏃‍♀️','اجري في مكانك… run, run, run!'],['tpr_kick','⚽','اعملي شوطة جامدة… kick!'],['tpr_count','👏','صقفي خمس مرات… one, two, three, four, five!'],['tpr_red','🔴','روحي هاتي حاجة لونها أحمر… red!'],['tpr_blue','🔵','روحي هاتي حاجة لونها أزرق… blue!'],['tpr_green','🟢','روحي هاتي حاجة لونها أخضر… green!'],['tpr_book','📕','روحي هاتي كتاب… book!'],['tpr_shoe','👟','روحي هاتي جزمتك… shoe!'],['tpr_wings','🐦','افردي جناحاتك وطيري زي العصفورة… wings!'],['tpr_sing','🎤','غني معايا… sing! la la la!']];
+const TPR=[['tpr_nose_f','👃','شاوري على مناخيرِك… nose!'],['tpr_ear_f','👂','شاوري على ودنِك… ear!'],['tpr_eye_f','👀','شاوري على عينِك… eye!'],['tpr_hand_f','✋','ارفعي إيدِك لفوق… hand!'],['tpr_feet','🦶','خبّطي برجليكي على الأرض… feet, feet!'],['tpr_shoulder_f','🤷‍♀️','المسي كتفِك… shoulder!'],['tpr_elbow_f','💪','المسي كوعِك… elbow!'],['tpr_hop','🐇','اتنططي زي الأرنب… hop, hop, hop!'],['tpr_swim_f','🏊‍♀️','اعملي بإيديكي كإنِك بتعومي… swim!'],['tpr_dance','💃','ارقصي شوية… dance!'],['tpr_run_f','🏃‍♀️','اجري في مكانِك… run, run, run!'],['tpr_kick','⚽','اعملي شوطة جامدة… kick!'],['tpr_count','👏','صقفي خمس مرات… one, two, three, four, five!'],['tpr_red','🔴','روحي هاتي حاجة لونها أحمر… red!'],['tpr_blue','🔵','روحي هاتي حاجة لونها أزرق… blue!'],['tpr_green','🟢','روحي هاتي حاجة لونها أخضر… green!'],['tpr_book','📕','روحي هاتي كتاب… book!'],['tpr_shoe_f','👟','روحي هاتي جزمتِك… shoe!'],['tpr_wings_f','🐦','افردي جناحاتِك وطيري زي العصفورة… wings!'],['tpr_sing','🎤','غني معايا… sing! la la la!']];
 /* ---------- full sentences from the sheet ---------- */
 const SEN=[{p:'🌳',s:'I can see a tree.',k:['see','tree'],q:'What can you see?'},{p:'🐦🎵',s:'I can hear a bird.',k:['hear','bird'],q:'What can you hear?'},{p:'👃🌸',s:'I can smell a flower.',k:['smell','flower']},
 {p:'📓',s:"It's orange.",k:['orange'],q:'What color is your journal?'},{p:'🍬',s:'Yes, it is.',k:['yes'],q:'Is it sweet?'},{p:'🍋‍🟩',s:"No, it isn't.",k:['no'],q:'Is it sweet?'},{p:'🐘',s:'Yes, it is.',k:['yes'],q:'Is it big?'},
@@ -936,9 +939,9 @@ let petSeen=LS.get('kg_pet',0);
 function petHTML(big){const i=petLv(stars),p=PETS[i],nx=PETS[i+1];const pct=nx?Math.round((stars-p[0])/(nx[0]-p[0])*100):100;
   return `<div class="pet"><span class="petE" style="font-size:${big?56:28}px">${p[1]}</span>${big?`<div style="flex:1"><b>صاحبتك: ${p[2]}</b><div class="pbar"><i style="width:${pct}%"></i></div><small>${nx?`فاضل ${nx[0]-stars} ⭐ وتكبر`:'وصلت لآخر مستوى! 👑'}</small></div>`:''}</div>`}
 async function petCheck(ck){const i=petLv(stars);if(i<=petSeen)return;petSeen=i;LS.set('kg_pet',i);
-  stage().innerHTML=`<div class="cheer" style="font-size:110px">${PETS[i][1]}</div><h2 class="big" style="font-size:32px">${PETS[i][2]}!</h2>`+tail;chime(true);await say('pet_up');ck&&ck();await new Promise(r=>setTimeout(r,800))}
+  stage().innerHTML=`<div class="cheer" style="font-size:110px">${PETS[i][1]}</div><h2 class="big" style="font-size:32px">${PETS[i][2]}!</h2>`+tail;chime(true);await say('pet_up_f');ck&&ck();await new Promise(r=>setTimeout(r,800))}
 /* ---------- activity phrases ---------- */
-const PH2={pet_up:'الله! صاحبتك كبرت عشان انتي شاطرة يا NAME!',tpr_done:'برافو! يلا نكمل.',act_move:'يلا نتحرك شوية!',
+const PH2={pet_up_f:'الله! صاحبتِك كبرت عشان انتي شاطرة يا NAME!',tpr_done:'برافو! يلا نكمل.',act_move:'يلا نتحرك شوية!',
 sen_listen:'اسمعي الجملة دي وقوليها ورايا.',sen_again:'اسمعي تاني وقوليها معايا.',sen_answer:'دلوقتي جاوبي على السؤال بالجملة.',
 g_memory:'يلا نلعب لعبة الكروت! دوري على الصورة والكلمة بتاعتها.',g_bubble:'فرقعي الفقاعة اللي فيها أول حرف في',g_find:'دوسي على الصورة الصح.',g_sound:'اسمعي الصوت ده… مين بيبدأ بيه؟',
 st_start:'يلا نسمع حكاية حلوة!',st_end:'خلصت الحكاية! برافو يا NAME.',st_q:'اسمعي السؤال:'};
@@ -965,7 +968,7 @@ async function actSentence(ws,ck){
   if(micKind){let r=await waitInput({speech:true,ms:10000});ck();
     if(!said(r)){await say('sen_again','s:'+x.s);ck();r=await waitInput({speech:true,ms:10000});ck()}
     if(said(r)){chime(true);stars++;await say(pr());ck()}else{await say('noWorry');ck()}
-    if(x.q){stage().querySelector('.big').innerHTML=`${x.q}<br><span style="opacity:.25">${x.s}</span>`;await say('sen_answer','s:'+x.q);ck();
+    if(x.q){$('stage').querySelector('.big').innerHTML=`${x.q}<br><span style="opacity:.25">${x.s}</span>`;await say('sen_answer','s:'+x.q);ck();
       r=await waitInput({speech:true,ms:12000});ck();if(said(r)){chime(true);stars++;await say(pr(),'s:'+x.s);ck()}else{await say('s:'+x.s);ck()}}
   }else{await waitInput({ms:4000});ck();await say('s:'+x.s);ck();await waitInput({ms:3000});ck()}
 }
@@ -973,7 +976,7 @@ async function actMemory(ws,ck){
   const ch=shuffle(ws.slice()).slice(0,3);if(ch.length<2)return;
   const cards=shuffle([...ch.map(w=>({w,t:'p'})),...ch.map(w=>({w,t:'w'}))]);
   stage().innerHTML=`<p class="live" style="margin:0">🃏 لعبة الكروت</p><div class="choose" style="grid-template-columns:repeat(3,minmax(0,1fr))">${cards.map((c,i)=>`<div class="pic mem" data-tap="${i}" style="aspect-ratio:1;max-height:none;cursor:pointer"><div class="emo" style="font-size:44px">❓</div></div>`).join('')}</div>`+tail;
-  const el=i=>stage().querySelector(`[data-tap="${i}"]`);
+  const el=i=>$('stage').querySelector(`[data-tap="${i}"]`);
   const face=i=>{const c=cards[i];el(i).innerHTML=c.t==='p'?`<div class="emo ${glen(pics(c.w)[0])>1?'multi':''}" style="font-size:${glen(pics(c.w)[0])>1?28:60}px">${pics(c.w)[0]}</div>`:`<div class="big en" style="font-size:${c.w.length>7?18:26}px">${c.w}</div>`};
   const back=i=>{el(i).innerHTML='<div class="emo" style="font-size:44px">❓</div>'};
   await say('g_memory');ck();
@@ -993,7 +996,7 @@ async function actBubble(ws,ck){
   stage().innerHTML=`<p class="live" style="margin:0">🫧 فرقعي الفقاعة</p>${picHTML(pics(w)[0],'sm')}<div class="big en"><span class="blank">&nbsp;</span>${w.slice(1)}</div><div class="bubbles">${lets.map((l,i)=>`<button class="bub en" data-tap="${l}" style="animation-delay:${i*.4}s">${l}</button>`).join('')}</div>`+tail;
   await say('g_bubble','w:'+w);ck();
   for(let t=0;t<3;t++){const r=await waitInput({tap:true,ms:20000});ck();if(r.type!=='tap')break;
-    const b=stage().querySelector(`[data-tap="${r.value}"]`);
+    const b=$('stage').querySelector(`[data-tap="${r.value}"]`);
     if(r.value===L){b.classList.add('pop');chime(true);stars++;await say(pr(),'w:'+w,'startsWith','l:'+L);ck();return}
     b.classList.add('badb');chime(false);await say('thinkAgain');ck()}
   mark(L,'okb');await say('w:'+w,'startsWith','l:'+L);ck();
@@ -1027,7 +1030,7 @@ async function runStory(){
     for(const p of st.pages){
       bar();
       if(p.k){stage().innerHTML=`<div class="pic" style="height:auto;aspect-ratio:auto;min-height:200px"><div class="emo ${glen(p.p)>1?'multi':''}" style="font-size:${glen(p.p)>2?64:110}px">${p.p}</div></div>`+tail;await say(p.k);ck();await waitInput({ms:900});ck()}
-      else{const q={t:'pick',q:p.q,opts:p.opts,a:p.a,ins:'ex_tap',u:st.u};vExam(q);stage().querySelector('.live').textContent='❓ سؤال من الحكاية';
+      else{const q={t:'pick',q:p.q,opts:p.opts,a:p.a,ins:'ex_tap',u:st.u};vExam(q);$('stage').querySelector('.live').textContent='❓ سؤال من الحكاية';
         await say('st_q','s:'+p.q);ck();let r=await waitInput({tap:true,ms:20000});ck();if(r.type!=='tap'){await say('s:'+p.q);ck();r=await waitInput({tap:true,ms:20000});ck()}
         const ok=r.type==='tap'&&r.value===p.a;mark(p.a,'okb');if(r.type==='tap'&&!ok)mark(r.value,'badb');
         if(ok){chime(true);stars+=2;await say(pr())}else{chime(false);await say('ex_wrong',...(/\p{Extended_Pictographic}/u.test(p.a)?[]:[ekey(p.a)]))}ck();await waitInput({ms:800});ck()}
@@ -1074,13 +1077,13 @@ async function runSession(){
       const r=await runCard(c,ck);
       sess.q.shift();record(c,r);
       if(all1(r)){stars+=c.att?1:2;sess.done++}
-      else if(c.att<3){c.att++;c.pi++;sess.q.splice(Math.min(2,sess.q.length),0,c);if(sess.q.length>1){await say('comesBack');ck()}}
+      else if(c.att<3){c.att++;c.pi++;sess.q.splice(Math.min(2,sess.q.length),0,c);if(sess.q.length>1){await say('comesBack_f');ck()}}
       else sess.done++;
       save();saveReport();bar();await petCheck(ck);
       sess.cards=(sess.cards||0)+1;if(sess.cards%3===0&&sess.q.length){await runActivity(sess.order.slice(-6),ck);bar();await petCheck(ck)}
     }
     stage().innerHTML=`<div class="cheer">🎉🏆🎉</div><h2 class="big" style="font-size:40px">برافو يا ${nm()}!</h2>`+tail+`<button class="go" data-a="report" style="margin-top:10px">👩 ماما: شوفي النتيجة</button>`;
-    chime(true);await say('done');
+    chime(true);await say('done_f');
   }catch(e){if(e!=='stop')console.error(e)}
   finally{if(tok===RUN){running=false;stopMic()}}
 }

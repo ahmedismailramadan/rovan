@@ -556,23 +556,25 @@ function chime(good){try{ac=ac||new (window.AudioContext||window.webkitAudioCont
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let dict=null,micKind=null,rec=null,recOn=false,paused=false,running=false;
 const live=(t,cls='')=>{const l=$('live');if(l){l.className='live '+cls;l.textContent=t}};
-let recErr='',recFails=0,recT0=0,recGot=false,recWait=null;const DG={starts:0,audio:0,sound:0,results:0,errs:[]};
+let recAud=false,recDog=null,recCycles=0,recErr='',recFails=0,recT0=0,recGot=false,recWait=null;const DG={starts:0,audio:0,sound:0,results:0,errs:[]};
 const REC_ERR={'not-allowed':'Chrome مش واخد إذن الميكروفون. دوسي على القفل جنب الرابط فوق ← Permissions ← Microphone ← Allow.','service-not-allowed':'خدمة التعرف على الكلام مقفولة. اتأكدي إن تطبيق Google شغال ومتحدّث.','audio-capture':'الميكروفون مشغول ببرنامج أو صفحة تانية. اقفلي أي تطبيق بيسجل، أو اقفلي Chrome وافتحيه تاني.','network':'التعرف على الكلام محتاج إنترنت. اتأكدي إن النت شغال.','no-speech':'الميكروفون اشتغل بس ما سمعش صوت. قربي الموبايل واتكلمي بصوت أعلى.','language-not-supported':'لغة الإنجليزي مش متسطبة في خدمة الكلام على الموبايل.'};
 function startRec(){
   if(micKind!=='native'||recOn||recWait)return;
   try{
     if(!rec){rec=new SR();rec.lang='en-US';rec.interimResults=true;rec.maxAlternatives=5;rec.continuous=false;
-      rec.onresult=e=>{recGot=true;DG.results++;recFails=0;const r=e.results[e.results.length-1];const alts=[...r].map(a=>a.transcript);if(!speaking)live('👂 '+alts[0]);if(r.isFinal)feed(alts)};
-      rec.onstart=()=>DG.starts++;rec.onaudiostart=()=>{DG.audio++;if(PEND&&PEND.speech&&!speaking)live('🎙️ الميكروفون فاتح… اتكلمي')};rec.onsoundstart=()=>DG.sound++;
+      rec.onresult=e=>{recGot=true;recCycles=0;DG.results++;recFails=0;const r=e.results[e.results.length-1];const alts=[...r].map(a=>a.transcript);if(!speaking)live('👂 '+alts[0]);if(r.isFinal)feed(alts)};
+      rec.onstart=()=>DG.starts++;rec.onaudiostart=()=>{recAud=true;DG.audio++;if(PEND&&PEND.speech&&!speaking)live('🎙️ الميكروفون فاتح… اتكلمي')};rec.onsoundstart=()=>DG.sound++;
       rec.onerror=e=>{recErr=e.error||'';DG.errs.push(recErr);if(recErr==='not-allowed'||recErr==='service-not-allowed'){recFails=99}};
       rec.onend=()=>{recOn=false;
         const quick=!recGot&&Date.now()-recT0<1500&&recErr!=='no-speech'&&recErr!=='aborted';
         if(quick)recFails++;
         const p=PEND;if(!p||!p.speech||p.done||micKind!=='native')return;
-        if(recFails>=4){const why=REC_ERR[recErr]||recErr||'سبب مش معروف';if(running){pauseGame('الميكروفون وقف: '+why);return}live('❌ الميكروفون مش راضي يشتغل: '+why,'bad');p.finish({type:'micfail',err:recErr});return}
+        if(recFails>=4&&running&&recCycles<3&&recErr!=='not-allowed'){recCycles++;recFails=0;recWait=setTimeout(()=>{recWait=null;if(PEND&&PEND.speech&&!PEND.done)startRec()},1500*recCycles);return}
+        if(recFails>=4){const why=REC_ERR[recErr]||recErr||'سبب مش معروف';if(running){pauseGame('الميكروفون وقف: '+why+' ('+DG.errs.slice(-3).join(',')+')');return}live('❌ الميكروفون مش راضي يشتغل: '+why,'bad');p.finish({type:'micfail',err:recErr});return}
         recWait=setTimeout(()=>{recWait=null;if(PEND&&PEND.speech&&!PEND.done)startRec()},quick?800:250)};
     }
-    recErr='';recGot=false;recT0=Date.now();rec.start();recOn=true;
+    recErr='';recGot=false;recAud=false;recT0=Date.now();rec.start();recOn=true;
+    clearTimeout(recDog);recDog=setTimeout(()=>{if(recOn&&!recAud){try{rec.abort()}catch(e){}}},3500);
   }catch(e){recOn=false}
 }
 function releaseMic(){if(recStream){try{recStream.getTracks().forEach(t=>t.stop())}catch(e){}recStream=null}}
@@ -1200,6 +1202,7 @@ function lockOn(){wakeOn();try{const d=document.documentElement;const f=d.reques
   try{const o=screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait');o&&o.catch&&o.catch(()=>{})}catch(e){}
   try{history.pushState({kg:1},'');history.pushState({kg:2},'')}catch(e){}}
 function lockOff(){try{wakeL&&wakeL.release();wakeL=null}catch(e){}try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}}
+document.addEventListener('pointerdown',()=>{if(micKind==='native'&&PEND&&PEND.speech&&!PEND.done&&(!recOn||!recAud)){if(recOn){try{rec.abort()}catch(e){}recOn=false}clearTimeout(recWait);recWait=null;recFails=0;recCycles=0;startRec()}},true);
 addEventListener('popstate',()=>{if(inGame()){try{history.pushState({kg:3},'')}catch(e){}}});
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&inGame()&&$('pinBox').classList.contains('hide')&&!locking)$('fsBox').classList.remove('hide')});
 addEventListener('beforeunload',e=>{if(inGame()&&running){e.preventDefault();e.returnValue=''}});

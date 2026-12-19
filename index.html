@@ -563,11 +563,12 @@ function startRec(){
   if(micKind!=='native'||recOn||recWait)return;
   try{
     if(!rec){rec=new SR();rec.lang='en-US';rec.interimResults=true;rec.maxAlternatives=5;rec.continuous=false;
-      rec.onresult=e=>{recGot=true;recAud=true;recCycles=0;DG.results++;dbg();recFails=0;const r=e.results[e.results.length-1];const alts=[...r].map(a=>a.transcript);if(!speaking)live('👂 '+alts[0]);if(r.isFinal)feed(alts)};
+      rec.onresult=e=>{recGot=true;recAud=true;recCycles=0;DG.results++;dbg();recFails=0;const r=e.results[e.results.length-1];const alts=[...r].map(a=>a.transcript);if(!speaking)live('👂 '+alts[0]);feed(alts,!r.isFinal)};
       rec.onstart=()=>{recAud=true;DG.starts++;dbg()};rec.onspeechstart=()=>{recAud=true;recSpk=true;DG.speech=(DG.speech||0)+1;dbg()};rec.onaudiostart=()=>{recAud=true;DG.audio++;dbg();if(PEND&&PEND.speech&&!speaking)live('🎙️ الميكروفون فاتح… اتكلمي')};rec.onsoundstart=()=>{recAud=true;DG.sound++;dbg()};
       rec.onerror=e=>{recErr=e.error||'';DG.errs.push(recErr);dbg();if(recErr==='not-allowed'||recErr==='service-not-allowed'){recFails=99}};
       rec.onend=()=>{recOn=false;
-        {const p=PEND;if(!recGot&&(recSpk||recErr==='no-match')&&p&&p.speech&&!p.done&&!speaking&&Date.now()>muteUntil){p.finish({type:'speech',texts:[],unclear:true});return}}
+        {const p=PEND;if(!recGot&&(recSpk||recErr==='no-match')&&p&&p.speech&&!p.done&&!speaking&&Date.now()>muteUntil){if(!p.match){p.finish({type:'speech',texts:[],unclear:true});return}
+          p.unclear=true;if(!p.bt){clearTimeout(p.t);p.bt=setTimeout(()=>p.finish(p.buf.length?{type:'speech',texts:p.buf}:{type:'speech',texts:[],unclear:true}),3500)}}}
         const quick=!recGot&&Date.now()-recT0<1500&&recErr!=='no-speech'&&recErr!=='aborted';
         if(quick)recFails++;
         const p=PEND;if(!p||!p.speech||p.done||micKind!=='native')return;
@@ -582,9 +583,9 @@ function startRec(){
 }
 function releaseMic(){if(recStream){try{recStream.getTracks().forEach(t=>t.stop())}catch(e){}recStream=null}}
 let PEND=null;
-function waitInput({ms=0,speech=false,tap=false,draw=false}){
+function waitInput({ms=0,speech=false,tap=false,draw=false,match=null}){
   return new Promise(res=>{
-    const p={speech:speech&&!!micKind,tap,draw,buf:[],done:false,t:null,ms};
+    const p={speech:speech&&!!micKind,tap,draw,buf:[],done:false,t:null,ms,match};
     p.arm=()=>{clearTimeout(p.t);if(p.ms&&!p.drew)p.t=setTimeout(()=>p.finish({type:'timeout'}),p.ms)};
     p.finish=v=>{if(p.done)return;p.done=true;clearTimeout(p.t);clearTimeout(p.bt);clearTimeout(p.dt);if(PEND===p)PEND=null;if(micKind==='native'&&recOn)try{rec.stop()}catch(e){}clearTimeout(recWait);recWait=null;res(v)};
     PEND=p;if(!paused)p.arm();
@@ -593,12 +594,19 @@ function waitInput({ms=0,speech=false,tap=false,draw=false}){
     if(p.speech){live('👂 بسمعك…');if(micKind==='native')setTimeout(()=>{if(!p.done)startRec()},350)}
   });
 }
-function feed(alts){const p=PEND;if(!p||!p.speech||p.done||paused)return;if(speaking||Date.now()<muteUntil)return;
-  p.buf.push(...alts.filter(Boolean));clearTimeout(p.bt);p.bt=setTimeout(()=>p.finish({type:'speech',texts:p.buf}),micKind==='native'?30:700)}
+function feed(alts,interim){const p=PEND;if(!p||!p.speech||p.done||paused)return;if(speaking||Date.now()<muteUntil)return;
+  alts=alts.filter(Boolean);
+  if(p.match){
+    /* she may repeat the word several times: any one right attempt counts */
+    if(alts.some(p.match)){p.finish({type:'speech',texts:[...alts.filter(p.match),...p.buf],ok:true});return}
+    if(interim)return;
+    p.buf.push(...alts);clearTimeout(p.t);clearTimeout(p.bt);p.bt=setTimeout(()=>p.finish({type:'speech',texts:p.buf}),3500);return}
+  if(interim)return;
+  p.buf.push(...alts);clearTimeout(p.bt);p.bt=setTimeout(()=>p.finish({type:'speech',texts:p.buf}),micKind==='native'?30:700)}
 function pauseGame(msg=''){if(!running)return;paused=true;$('overMsg').textContent=msg;if(PEND)clearTimeout(PEND.t);$('over').classList.remove('hide')}
 Promise.resolve(window.claude?.use?.('dictation')).then(d=>{
   if(!d)return;dict=d;renderMicNote();
-  d.onPartial(({text})=>{if(text&&!speaking&&PEND&&PEND.speech)live('👂 '+text)});
+  d.onPartial(({text})=>{if(text&&!speaking&&PEND&&PEND.speech){live('👂 '+text);feed([text],true)}});
   d.onFinal(({text})=>feed([text]));
   d.onState(({state,reason})=>{if(state!=='idle'||micKind!=='dict'||!running)return;
     if(reason==='not_granted'||reason==='unavailable'){micKind=null;if(PEND&&PEND.speech&&!PEND.tap)PEND.finish({type:'timeout'})}
@@ -732,7 +740,7 @@ async function runCard(c,ck){
     let ok=false,tries=0;
     while(tries<2&&!ok){
       const sw=ps.length>1?setTimeout(()=>{const el=$('stage').querySelector('.pic');if(el){c.pi++;el.outerHTML=picHTML(pic())}},5000):null;
-      const x=await W_({speech:true,ms:10000});clearTimeout(sw);
+      const x=await W_({speech:true,ms:10000,match:t=>matches(t,w)});clearTimeout(sw);
       if(said(x)){ok=true;break}
       tries++;heardIt(x);
       if(x.unclear)live('سمعت صوتك بس الكلمة مش واضحة 🤔','bad');
@@ -745,12 +753,12 @@ async function runCard(c,ck){
       let rep=false;
       for(let k=0;k<3&&!rep;k++){
         await S_(...(k===0?['thisIs',WW,'m:'+w,'sayAfter',WW]:['listenWell',WW,WW,'nowYou']));
-        const x=await W_({speech:true,ms:9000});
+        const x=await W_({speech:true,ms:9000,match:t=>matches(t,w)});
         if(said(x)){rep=true;chime(true)}else heardIt(x);
       }
       if(rep){
         c.pi++;vPic(pic());await S_('noHelp_f');
-        const x=await W_({speech:true,ms:10000});
+        const x=await W_({speech:true,ms:10000,match:t=>matches(t,w)});
         if(said(x)){r.say=2;chime(true);await S_(pr(),WW)}else{r.say=0;heardIt(x);vLearn(w,ps);await S_('thisIs',WW,'noWorry')}
       }else{r.say=0;await S_('noWorry')}
     }
@@ -773,7 +781,7 @@ async function runCard(c,ck){
   await S_(WW,micKind?'letterQ':'letterQtap');
   let lok=false,lt=0,loops=0;
   while(lt<2&&!lok&&loops++<5){
-    const x=await W_({tap:true,speech:true,ms:14000});
+    const x=await W_({tap:true,speech:true,ms:14000,match:t=>parseLetter(t)===L});
     if(x.type==='timeout'){lt++;if(lt<2)await S_('firstIn',WW,'what');continue}
     const v=x.type==='tap'?x.value:x.texts.map(parseLetter).find(Boolean);
     if(!v){heardIt(x);await S_('cantHear');continue}
@@ -1000,11 +1008,11 @@ async function actSentence(ws,ck){
   const said=r=>r.type==='speech'&&r.texts.some(ok);
   stage().innerHTML=`<p class="live" style="margin:0">🗣️ نقول جمل زي المدرسة</p>${picHTML(x.p,'sm')}<div class="big en" style="font-size:clamp(26px,7vw,38px)">${x.s}</div>`+tail;
   await say('sen_listen','s:'+x.s);ck();
-  if(micKind){let r=await waitInput({speech:true,ms:10000});ck();
-    if(!said(r)){await say('sen_again','s:'+x.s);ck();r=await waitInput({speech:true,ms:10000});ck()}
+  if(micKind){const mt=t=>ok(t);let r=await waitInput({speech:true,ms:10000,match:mt});ck();
+    if(!said(r)){await say('sen_again','s:'+x.s);ck();r=await waitInput({speech:true,ms:10000,match:mt});ck()}
     if(said(r)){chime(true);stars++;await say(pr());ck()}else{await say('noWorry');ck()}
     if(x.q){$('stage').querySelector('.big').innerHTML=`${x.q}<br><span style="opacity:.25">${x.s}</span>`;await say('sen_answer','s:'+x.q);ck();
-      r=await waitInput({speech:true,ms:12000});ck();if(said(r)){chime(true);stars++;await say(pr(),'s:'+x.s);ck()}else{await say('s:'+x.s);ck()}}
+      r=await waitInput({speech:true,ms:12000,match:mt});ck();if(said(r)){chime(true);stars++;await say(pr(),'s:'+x.s);ck()}else{await say('s:'+x.s);ck()}}
   }else{await waitInput({ms:4000});ck();await say('s:'+x.s);ck();await waitInput({ms:3000});ck()}
 }
 async function actMemory(ws,ck){

@@ -57,7 +57,7 @@ header p{margin:4px 0 0}
 </div>
 <button class="go" data-a="start">▶ ابدأ الكلمات</button>
 <button class="go" data-a="start" data-k="exam" style="margin-top:12px;background:var(--ink);color:var(--bg);box-shadow:0 7px 0 #0b1430">📝 أسئلة الامتحان (شيت المدرسة)</button>
-<p class="note" id="micNote"></p>
+<p class="note" id="micNote"></p><p style="text-align:center;margin:6px 0 0"><button data-a="micTest" style="font-size:15px;min-height:40px">🎤 اختبار الميكروفون</button></p>
 <div class="box" id="petBox" style="margin-top:14px"></div>
 <div class="box"><h2>📖 حكايات</h2><div class="seg" id="stories"></div></div>
 <div class="links"><button data-a="report" id="lastB" class="hide">📋 نتيجة آخر جولة</button><button data-a="list">📚 كل الكلمات</button></div>
@@ -432,7 +432,7 @@ function sayOne(t){return new Promise(res=>{let done=false;const ar=isAr(t);cons
   try{const u=new SpeechSynthesisUtterance(t);u.lang=ar?(vAr?vAr.lang:'ar-EG'):'en-US';const v=ar?vAr:vEn;if(v)u.voice=v;u.rate=ar?1:.72;u.onend=fin;u.onerror=fin;speechSynthesis.speak(u)}catch(e){fin()}})}
 const player=new Audio();let playFin=null,sayGen=0;
 function hush(){sayGen++;try{player.pause()}catch(e){}playFin&&playFin();try{speechSynthesis.cancel()}catch(e){}}
-function playBlob(b){return new Promise(res=>{let done=false;const u=URL.createObjectURL(b);const fin=()=>{if(done)return;done=true;playFin=null;clearTimeout(to);URL.revokeObjectURL(u);res()};playFin=fin;const to=setTimeout(fin,15000);
+function playBlob(b){return new Promise(res=>{let done=false;const u=URL.createObjectURL(b);const fin=()=>{if(done)return;done=true;playFin=null;clearTimeout(to);try{player.pause();player.removeAttribute('src');player.load()}catch(e){}URL.revokeObjectURL(u);res()};playFin=fin;const to=setTimeout(fin,15000);
   player.onended=fin;player.onerror=fin;player.src=u;player.play().catch(fin)})}
 async function say(...parts){
   speaking=true;const c=$('cap');if(c)c.innerHTML=parts.map(p=>{const t=textOf(p);return isAr(t)?t:`<bdi class="en" style="color:var(--coral)">${t}</bdi>`}).join(' ');
@@ -554,14 +554,15 @@ function chime(good){try{ac=ac||new (window.AudioContext||window.webkitAudioCont
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let dict=null,micKind=null,rec=null,recOn=false,paused=false,running=false;
 const live=(t,cls='')=>{const l=$('live');if(l){l.className='live '+cls;l.textContent=t}};
-let recErr='',recFails=0,recT0=0,recGot=false,recWait=null;
+let recErr='',recFails=0,recT0=0,recGot=false,recWait=null;const DG={starts:0,audio:0,sound:0,results:0,errs:[]};
 const REC_ERR={'not-allowed':'Chrome مش واخد إذن الميكروفون. دوسي على القفل جنب الرابط فوق ← Permissions ← Microphone ← Allow.','service-not-allowed':'خدمة التعرف على الكلام مقفولة. اتأكدي إن تطبيق Google شغال ومتحدّث.','audio-capture':'الميكروفون مشغول ببرنامج أو صفحة تانية. اقفلي أي تطبيق بيسجل، أو اقفلي Chrome وافتحيه تاني.','network':'التعرف على الكلام محتاج إنترنت. اتأكدي إن النت شغال.','no-speech':'الميكروفون اشتغل بس ما سمعش صوت. قربي الموبايل واتكلمي بصوت أعلى.','language-not-supported':'لغة الإنجليزي مش متسطبة في خدمة الكلام على الموبايل.'};
 function startRec(){
   if(micKind!=='native'||recOn||recWait)return;
   try{
     if(!rec){rec=new SR();rec.lang='en-US';rec.interimResults=true;rec.maxAlternatives=5;rec.continuous=false;
-      rec.onresult=e=>{recGot=true;recFails=0;const r=e.results[e.results.length-1];const alts=[...r].map(a=>a.transcript);if(!speaking)live('👂 '+alts[0]);if(r.isFinal)feed(alts)};
-      rec.onerror=e=>{recErr=e.error||'';if(recErr==='not-allowed'||recErr==='service-not-allowed'){recFails=99}};
+      rec.onresult=e=>{recGot=true;DG.results++;recFails=0;const r=e.results[e.results.length-1];const alts=[...r].map(a=>a.transcript);if(!speaking)live('👂 '+alts[0]);if(r.isFinal)feed(alts)};
+      rec.onstart=()=>DG.starts++;rec.onaudiostart=()=>{DG.audio++;if(PEND&&PEND.speech&&!speaking)live('🎙️ الميكروفون فاتح… اتكلمي')};rec.onsoundstart=()=>DG.sound++;
+      rec.onerror=e=>{recErr=e.error||'';DG.errs.push(recErr);if(recErr==='not-allowed'||recErr==='service-not-allowed'){recFails=99}};
       rec.onend=()=>{recOn=false;
         const quick=!recGot&&Date.now()-recT0<1500&&recErr!=='no-speech'&&recErr!=='aborted';
         if(quick)recFails++;
@@ -581,7 +582,7 @@ function waitInput({ms=0,speech=false,tap=false,draw=false}){
     p.finish=v=>{if(p.done)return;p.done=true;clearTimeout(p.t);clearTimeout(p.bt);clearTimeout(p.dt);if(PEND===p)PEND=null;if(micKind==='native'&&recOn)try{rec.stop()}catch(e){}clearTimeout(recWait);recWait=null;res(v)};
     PEND=p;if(!paused)p.arm();
     if(p.draw&&pad&&pad.strokes.length){p.drew=true;clearTimeout(p.t);if(!pad.drawing)p.dt=setTimeout(()=>p.finish({type:'draw'}),1800)}
-    if(p.speech){live('👂 بسمعك…');if(micKind==='native')startRec()}
+    if(p.speech){live('👂 بسمعك…');if(micKind==='native')setTimeout(()=>{if(!p.done)startRec()},350)}
   });
 }
 function feed(alts){const p=PEND;if(!p||!p.speech||p.done||paused)return;if(speaking||Date.now()<muteUntil)return;
@@ -1068,17 +1069,18 @@ async function runSession(){
   finally{if(tok===RUN){running=false;stopMic()}}
 }
 function stopMic(){try{if(micKind==='dict'&&dict&&dict.active())dict.stop().catch(()=>{})}catch(e){}try{rec&&rec.abort()}catch(e){}}
-async function micCheck(){
-  releaseMic();recFails=0;recErr='';
+async function micCheck(test){
+  releaseMic();recFails=0;recErr='';Object.assign(DG,{starts:0,audio:0,sound:0,results:0,errs:[]});
   if(!micKind){
     stage().innerHTML=`<div class="cheer">⚠️</div><p class="cap">الميكروفون مش شغال هنا، فاللعبة مش هتقدر تسمع روفان وتصحح نطقها.</p>
     <p class="live" style="text-align:start">جوه تطبيق Claude أو رابط Claude الميكروفون مش متاح. افتحي اللعبة من رابط GitHub في Chrome على الأندرويد، ولما يطلب إذن الميكروفون اختاري «سماح».</p>
     <button class="go" data-a="start" data-k="${sess&&sess.exam?'exam':''}">🔁 جربي تاني</button><button data-a="noMic" style="width:100%">كمّلي من غير ميكروفون</button><button data-a="home" style="width:100%">رجوع</button>`;return}
   stage().innerHTML=`<div class="cheer">🎤</div><h2 class="big" style="font-size:30px">اختبار الميكروفون</h2><p class="cap">ماما، قولي بصوت عالي: <bdi class="en" style="color:var(--coral)">hello</bdi></p><p class="live" id="live"></p>`;
   const x=await waitInput({speech:true,ms:10000});
-  if(x.type==='speech'){live('✅ سمعتك: '+x.texts[0]);await new Promise(r=>setTimeout(r,1500));countdown();return}
+  if(x.type==='speech'){live('✅ سمعتك: '+x.texts[0]);await new Promise(r=>setTimeout(r,1500));if(test===true){stage().innerHTML+=`<button class="go" data-a="home">✅ الميكروفون شغال — رجوع</button>`;return}countdown();return}
   const why=REC_ERR[recErr]||(recErr?'كود الخطأ: '+recErr:'اتأكدي إنك اديتي إذن الميكروفون لـChrome، وإن مفيش تطبيق تاني بيستخدم الميكروفون، وقربي الموبايل منك.');
   stage().innerHTML=`<div class="cheer">🙉</div><p class="cap">ما سمعتش حاجة.</p><p class="live" style="text-align:start">${why}</p>
+  <p class="live en" style="font-size:13px">diag: start ${DG.starts} · mic ${DG.audio} · sound ${DG.sound} · result ${DG.results} · err ${DG.errs.join(',')||'-'} · ${navigator.userAgent.match(/Chrome\/[\d]+/)||''}</p>
   <button class="go" data-a="micRetry">🔁 جربي تاني</button><button data-a="noMic" style="width:100%">كمّلي من غير ميكروفون</button>`;
 }
 function countdown(){
@@ -1175,6 +1177,7 @@ const A={
       if(pinIn===PIN){$('pinBox').classList.add('hide');locking=true;lockOff();setTimeout(()=>locking=false,800);A.home()}else{const c=$('pinBox').querySelector('.pinCard');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');pinIn=''}}
     else if(pinIn.length<8)pinIn+=k;pinDots()},
   fsBack(){$('fsBox').classList.add('hide');lockOn()},
+  micTest(){micKind=SR?'native':(dict?'dict':null);sess=null;show('play');micCheck(true)},
   micRetry(){recFails=0;micCheck()},
   noMic(){micKind=null;stopMic();countdown()},
   genV:genVoices,

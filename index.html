@@ -634,6 +634,22 @@ function tmpl(ch,fi=0){const id=ch+fi;if(TC[id])return TC[id];
   const [sc,ox,oy]=fitMask(0,x1-x0,y1-y0,x0,y0);
   return TC[id]=maskOf(TN,q=>{q.setTransform(sc,0,0,sc,ox,oy);q.drawImage(c,0,0)});
 }
+/* handwriting-style stroke templates (100x100), used next to the font templates */
+const HC=(cx,cy,r,a0=0,a1=6.3,ry=r)=>Array.from({length:20},(_,i)=>{const a=a0+(a1-a0)*i/19;return[cx+r*Math.cos(a),cy+ry*Math.sin(a)]});
+const HAND={
+A:[[[15,90],[50,10],[85,90]],[[30,60],[70,60]]],B:[[[20,10],[20,90]],[[20,10],[60,12],[70,30],[55,48],[20,50]],[[20,50],[65,52],[78,72],[62,90],[20,90]]],C:[HC(50,50,38,.8,5.5,45)],D:[[[20,10],[20,90]],[[20,10],[55,14],[78,35],[78,65],[55,86],[20,90]]],
+E:[[[80,10],[20,10],[20,90],[80,90]],[[20,50],[70,50]]],F:[[[80,10],[20,10],[20,90]],[[20,50],[65,50]]],G:[HC(50,50,38,.6,5.6,45),[[55,57],[85,57],[85,80]]],H:[[[20,10],[20,90]],[[80,10],[80,90]],[[20,50],[80,50]]],
+I:[[[50,10],[50,90]],[[30,10],[70,10]],[[30,90],[70,90]]],J:[[[30,10],[80,10]],[[60,10],[60,75],[45,90],[25,80]]],K:[[[20,10],[20,90]],[[75,10],[20,55]],[[35,45],[80,90]]],L:[[[25,10],[25,90],[80,90]]],
+M:[[[15,90],[15,10],[50,60],[85,10],[85,90]]],N:[[[20,90],[20,10],[80,90],[80,10]]],O:[HC(50,50,38,0,6.3,45)],P:[[[22,90],[22,10]],[[22,10],[60,12],[75,30],[60,50],[22,52]]],
+Q:[HC(50,48,36,0,6.3,42),[[55,65],[85,95]]],R:[[[22,90],[22,10]],[[22,10],[60,12],[75,30],[60,50],[22,52]],[[45,52],[80,90]]],S:[[[80,20],[60,10],[30,12],[22,30],[45,48],[75,60],[80,80],[60,92],[25,85]]],T:[[[10,10],[90,10]],[[50,10],[50,90]]],
+U:[[[20,10],[20,70],[35,90],[65,90],[80,70],[80,10]]],V:[[[15,10],[50,90],[85,10]]],W:[[[10,10],[30,90],[50,40],[70,90],[90,10]]],X:[[[15,10],[85,90]],[[85,10],[15,90]]],Y:[[[15,10],[50,50],[85,10]],[[50,50],[50,90]]],Z:[[[15,10],[85,10],[15,90],[85,90]]],
+a:[HC(45,65,22),[[67,42],[67,90]]],b:[[[25,10],[25,90]],HC(47,68,22)],c:[HC(50,65,25,.8,5.5)],d:[HC(40,65,22),[[62,10],[62,90]]],e:[[[25,62],[75,62],[70,45],[50,38],[30,45],[25,65],[35,85],[55,90],[75,82]]],f:[[[70,15],[55,8],[42,20],[42,90]],[[22,45],[65,45]]],
+g:[HC(48,45,22),[[70,30],[70,88],[55,100],[32,94]]],h:[[[25,10],[25,90]],[[25,60],[45,45],[65,50],[70,90]]],i:[[[50,40],[50,90]],[[50,18],[51,20]]],j:[[[55,40],[55,92],[42,100],[28,92]],[[55,18],[56,20]]],k:[[[25,10],[25,90]],[[65,40],[25,70]],[[40,60],[70,90]]],l:[[[50,10],[50,90]]],
+m:[[[15,90],[15,45]],[[15,55],[30,42],[45,55],[45,90]],[[45,55],[62,42],[80,55],[80,90]]],n:[[[25,90],[25,45]],[[25,55],[45,42],[70,55],[70,90]]],o:[HC(50,65,25)],p:[[[25,40],[25,100]],HC(47,58,20)],q:[HC(45,58,20),[[67,40],[67,100]]],r:[[[30,40],[30,90]],[[30,58],[45,42],[70,42]]],
+s:[[[70,45],[55,38],[35,42],[35,58],[60,66],[68,80],[55,92],[30,88]]],t:[[[50,10],[50,85],[65,90]],[[25,35],[75,35]]],u:[[[25,40],[25,78],[40,90],[60,88],[72,75]],[[72,40],[72,90]]],v:[[[20,40],[50,90],[80,40]]],w:[[[10,40],[30,90],[50,55],[70,90],[90,40]]],x:[[[22,40],[78,90]],[[78,40],[22,90]]],y:[[[20,40],[50,80]],[[80,40],[40,105]]],z:[[[22,40],[78,40],[22,90],[78,90]]]};
+const HT={};
+function htmpl(ch){if(HT[ch])return HT[ch];const st=HAND[ch];if(!st)return null;const pts=st.flat();let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const[x,y]of pts){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+  const [sc,ox,oy]=fitMask(0,x1-x0,y1-y0,x0,y0);return HT[ch]=maskOf(TN,g=>drawStrokes(g,st,sc,4,'#000',ox,oy))}
 function rankLetters(strokes,size){
   const pts=strokes.flat();let len=0;for(const st of strokes)for(let i=1;i<st.length;i++)len+=Math.hypot(st[i][0]-st[i-1][0],st[i][1]-st[i-1][1]);if(len<size*.25)return null;
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const[x,y]of pts){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
@@ -641,7 +657,7 @@ function rankLetters(strokes,size){
   const [sc,ox,oy]=fitMask(0,x1-x0,y1-y0,x0,y0);
   const I=maskOf(TN,g=>drawStrokes(g,strokes,sc,4,'#000',ox,oy)),Id=dil(I,TN,2);
   const f1=T=>{const p=frac(I,dil(T,TN,2)),r=frac(T,Id);return p+r?2*p*r/(p+r):0};
-  const out=[];for(const L of 'abcdefghijklmnopqrstuvwxyz'){let b=0;for(const ch of [L,L.toUpperCase()])for(let fi=0;fi<FONTS.length;fi++)b=Math.max(b,f1(tmpl(ch,fi)));out.push([L,b])}
+  const out=[];for(const L of 'abcdefghijklmnopqrstuvwxyz'){let b=0;for(const ch of [L,L.toUpperCase()]){for(let fi=0;fi<FONTS.length;fi++)b=Math.max(b,f1(tmpl(ch,fi)));const h=htmpl(ch);if(h)b=Math.max(b,f1(h))}out.push([L,b])}
   return out.sort((a,b)=>b[1]-a[1]);
 }
 let RANKGAP=0,RANKMIN=.5;
@@ -1145,10 +1161,13 @@ let resetArm=false,photoFor=null;
 /* child lock: PIN to leave, fullscreen, block back button */
 const PIN='123258';let pinIn='',locking=false;
 const inGame=()=>!$('play').classList.contains('hide');
-function lockOn(){try{const d=document.documentElement;const f=d.requestFullscreen||d.webkitRequestFullscreen;const r=f&&f.call(d,{navigationUI:'hide'});r&&r.catch&&r.catch(()=>{})}catch(e){}
+let wakeL=null;
+async function wakeOn(){try{if('wakeLock' in navigator&&!wakeL){wakeL=await navigator.wakeLock.request('screen');wakeL.addEventListener('release',()=>{wakeL=null})}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&inGame())wakeOn()});
+function lockOn(){wakeOn();try{const d=document.documentElement;const f=d.requestFullscreen||d.webkitRequestFullscreen;const r=f&&f.call(d,{navigationUI:'hide'});r&&r.catch&&r.catch(()=>{})}catch(e){}
   try{const o=screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait');o&&o.catch&&o.catch(()=>{})}catch(e){}
   try{history.pushState({kg:1},'');history.pushState({kg:2},'')}catch(e){}}
-function lockOff(){try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}}
+function lockOff(){try{wakeL&&wakeL.release();wakeL=null}catch(e){}try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}}
 addEventListener('popstate',()=>{if(inGame()){try{history.pushState({kg:3},'')}catch(e){}}});
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&inGame()&&$('pinBox').classList.contains('hide')&&!locking)$('fsBox').classList.remove('hide')});
 addEventListener('beforeunload',e=>{if(inGame()&&running){e.preventDefault();e.returnValue=''}});
